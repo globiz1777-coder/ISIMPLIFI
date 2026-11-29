@@ -30,6 +30,7 @@
   --good:#4cc46a; --warn:#e3a13c; --bad:#f07167; --info:#7aa7f0;
   --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; color-scheme:dark }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body)}
 a{color:var(--accent)}
@@ -128,7 +129,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--f
 .kbd{font-family:var(--f-mono);background:var(--sunk);padding:1px 5px;border-radius:4px;font-size:.85em}
 ol.idea,ul.idea{margin:4px 0;padding-left:20px}
 @media (max-width:560px){ .post{grid-template-columns:44px 1fr} .brand small{display:none} }
-@media (max-width:760px){ header.top{position:static} }
+#modeBtn{margin-left:auto}
+.brand{order:0} #modeBtn{order:1} form.search{order:2}
+@media (max-width:760px){ header.top{position:static} form.search{flex:1 1 100%} form.search input[type=text]{flex:1 1 100%} form.search .seg{flex:1} form.search .seg button{flex:1} }
+.simple{display:flex;flex-direction:column;gap:14px;max-width:760px;margin:0 auto}
+.stepn{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:700 .95rem var(--f-display)}
+.srow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}
+.srow .score{font-size:1.1rem}
+.idea-s{padding:10px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.idea-s .srow{border-top:0;padding:0}
 @media print{ header.top,nav.tabs,.btn,.filters,details.how summary{display:none!important} body{background:#fff;color:#000} .panel,.card,.tile{break-inside:avoid} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -149,6 +158,7 @@ ol.idea,ul.idea{margin:4px 0;padding-left:20px}
       </div>
       <button class="btn primary" id="runBtn" type="submit">Research</button>
     </form>
+    <button class="btn small" id="modeBtn" type="button"></button>
   </div>
   <div class="wrap platpick" id="platPick" aria-label="Platforms to search"></div>
 </header>
@@ -228,10 +238,13 @@ const state = {
   progress: {},
   filters: {platforms:null, format:"all", sort:"score", text:""},
   confirmDelete: null,
+  simple: true,
 };
 state.settings.enabled = Object.assign({}, DEFAULT_SETTINGS.enabled, state.settings.enabled||{});
 const ui = lsGet(LS_UI, {});
 if(ui.days) state.days = ui.days;
+if(ui.simple === false) state.simple = false;
+function saveUi(){ lsSet(LS_UI, {days:state.days, simple:state.simple}); }
 
 /* ---------- Small utils ---------- */
 const $ = (s, el=document) => el.querySelector(s);
@@ -605,7 +618,8 @@ function analyse(report){
     const med = k => { const v = arr.map(x => x.metrics[k]).filter(x => x !== null && x !== undefined).sort((a,b)=>a-b); return v.length ? v[Math.floor(v.length/2)] : null; };
     return {p, n:arr.length, med:Object.fromEntries(METRICS.map(k => [k, med(k)])), src:report.sources[p]};
   });
-  const questions = items.filter(x => x.isQ).slice(0, 25);
+  const qseen = new Set();
+  const questions = items.filter(x => { if(!x.isQ) return false; const k = x.title.toLowerCase().replace(/#\S+/g,"").replace(/[^\p{L}\p{N}]+/gu,"").slice(0,50); if(qseen.has(k)) return false; qseen.add(k); return true; }).slice(0, 25);
   return {items, topics:kept, formats, daily, pstats, questions, dropped, qt};
 }
 
@@ -633,7 +647,10 @@ function render(){
   document.querySelectorAll("#period button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.d === state.days)));
   $("#runBtn").disabled = state.running; $("#runBtn").textContent = state.running ? "Researching…" : "Research";
   renderPlatPick();
+  $("#tabs").hidden = state.simple; $("#platPick").hidden = state.simple;
+  $("#modeBtn").textContent = state.simple ? "Show all details" : "Simple view";
   const m = $("#main");
+  if(state.simple){ m.innerHTML = vSimple(); return; }
   const views = {overview:vOverview, topics:vTopics, posts:vPosts, questions:vQuestions, ideas:vIdeas, library:vLibrary, sources:vSources, scoring:vScoring};
   m.innerHTML = views[state.view]();
   if(state.view === "overview" && state.A) drawCharts();
@@ -820,6 +837,46 @@ function vQuestions(){
       <div class="panel"><h3>How questions start</h3><table><tbody>${Object.entries(starters).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<tr><td>${esc(k)}</td><td class="n">${v}</td></tr>`).join("") || '<tr><td class="na">None</td></tr>'}</tbody></table></div>
       <div class="panel"><h3>Emerging conversations</h3>${A.topics.filter(t => t.trend === "emerging" || t.trend === "rising").slice(0,10).map(t => `<div class="row" style="margin-bottom:6px">${trendPill(t.trend)} <b>${esc(t.term)}</b> <span class="small muted">${t.n} posts, ${Math.round(t.recentShare*100)}% recent</span></div>`).join("") || '<p class="muted small">Nothing is clearly picking up speed in this period.</p>'}</div>
     </div>
+  </div>`;
+}
+
+/* ---------- Simple view: one screen, three answers ---------- */
+let COPY = [];
+function vSimple(){
+  COPY = [];
+  const nr = needReport(); if(nr) return nr;
+  const R = state.report, A = state.A, S = state.settings;
+  const saved = lsGet(LS_LIBRARY, []).some(r => r.id === R.id);
+  const ok = Object.values(R.sources).filter(x => x.status === "ok").length;
+  const cp = t => { COPY.push(t); return `<button class="btn small" data-copy="${COPY.length-1}">Copy</button>`; };
+  const ideas = templateIdeas().slice(0,3); const usedQ = new Set();
+  ideas.forEach(x => { const q = x.t.questions.find(q => !usedQ.has(q.title.toLowerCase().slice(0,40)));
+    if(q){ usedQ.add(q.title.toLowerCase().slice(0,40)); x.pick = `People keep asking: “${q.title.replace(/\s+/g," ").slice(0,110)}” Here's the short answer.`; } else x.pick = x.hooks[0]; });
+  const step = (n, title, sub) => `<div class="row" style="gap:10px;margin-bottom:8px"><span class="stepn">${n}</span><div><h3>${title}</h3><div class="small muted">${sub}</div></div></div>`;
+  return `<div class="simple">
+  <div class="row" style="margin-bottom:6px"><div><h2>“${esc(R.query)}” · last ${R.days} days</h2>
+    <div class="small muted">${A.items.length} real posts from ${ok} platforms · ${esc(fmtDateTime(R.createdAt))}</div></div><span class="spacer"></span>
+    <button class="btn small" data-act="save">${saved ? "Saved ✓" : "Save"}</button></div>
+
+  <section class="panel">${step(1, "What's trending", "Topics that keep coming up, highest score first")}
+    ${A.topics.slice(0,5).map(t => `<div class="srow"><div style="min-width:0"><b>${esc(t.term)}</b> ${trendPill(t.trend)}<div class="small muted">${t.n} posts · ${t.plats.length} platform${t.plats.length>1?"s":""} · e.g. ${link(t.topPosts[0].url, t.topPosts[0].title.slice(0,70) + (t.topPosts[0].title.length>70?"…":""))}</div></div><span class="score">${t.score}</span></div>`).join("") || '<p class="muted small">No clear topics yet. Try 30 days or a broader word.</p>'}
+  </section>
+
+  <section class="panel">${step(2, "What people are asking", "Answer one of these and you have a post")}
+    ${A.questions.slice(0,5).map(q => `<div class="srow"><div style="min-width:0">${link(q.url, q.title)}<div class="small muted">${esc(PLATFORMS[q.platform].label)} · ${esc(fmtDate(q.publishedAt))}</div></div>${cp(q.title)}</div>`).join("") || '<p class="muted small">No questions found this time.</p>'}
+  </section>
+
+  <section class="panel">${step(3, "Ready-to-post ideas", "Copy, tweak to your voice, post")}
+    ${ideas.map(x => { const car = x.carousel.map((c,i) => `${i+1}. ${c.replace(/^Slide \d+ – /,"")}`).join("\n");
+      return `<div class="idea-s"><div class="row"><b>${esc(x.t.term)}</b><span class="spacer"></span></div>
+      <div class="srow"><div>${esc(x.pick)}</div>${cp(x.pick)}</div>
+      <details class="how"><summary>Carousel outline</summary><ol class="idea small">${x.carousel.map(c => `<li>${esc(c.replace(/^Slide \d+ – /,""))}</li>`).join("")}</ol>${cp(car)}</details>
+      ${x.source ? `<div class="small muted">Source: ${link(x.source.url, x.source.title.slice(0,70))}</div>` : ""}</div>`; }).join("") || '<p class="muted small">No ideas yet.</p>'}
+    <p class="small muted" style="margin-top:8px">${S.anthropicKey ? "" : "Want sharper ideas? "}<button class="btn small" data-act="copyPrompt">Copy AI prompt for Claude</button></p>
+    <div id="aiStatus" class="small"></div>
+  </section>
+
+  <p class="small muted">Need proof or more? <button class="btn small" data-detail="posts">See all posts</button> <button class="btn small" data-detail="library">Saved reports</button> <button class="btn small" data-detail="sources">Add YouTube key</button></p>
   </div>`;
 }
 
@@ -1139,8 +1196,11 @@ function exportMD(){
 /* ---------- Events ---------- */
 document.addEventListener("click", e => {
   const b = e.target.closest("button, [data-go]"); if(!b) return;
-  if(b.closest("#tabs")){ state.view = b.dataset.v; state.confirmDelete = null; lsSet(LS_UI, {days:state.days}); render(); return; }
-  if(b.closest("#period")){ state.days = +b.dataset.d; lsSet(LS_UI, {days:state.days}); render(); return; }
+  if(b.closest("#tabs")){ state.view = b.dataset.v; state.confirmDelete = null; saveUi(); render(); return; }
+  if(b.closest("#period")){ state.days = +b.dataset.d; saveUi(); render(); return; }
+  if(b.id === "modeBtn"){ state.simple = !state.simple; if(!state.simple) state.view = "overview"; saveUi(); render(); scrollTo(0,0); return; }
+  if(b.dataset.copy !== undefined){ const t = COPY[+b.dataset.copy] || ""; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied. Paste it into your post."), () => toast("Couldn't copy. Press and hold the text to copy it.")); return; }
+  if(b.dataset.detail){ state.simple = false; state.view = b.dataset.detail; saveUi(); render(); scrollTo(0,0); return; }
   if(b.dataset.go){ state.view = b.dataset.go; render(); return; }
   if(b.dataset.suggest){ $("#q").value = b.dataset.suggest; runResearch(b.dataset.suggest); return; }
   if(b.dataset.open){ const r = lsGet(LS_LIBRARY,[]).find(x => x.id === b.dataset.open); if(r){ setReport(r); state.days = r.days; $("#q").value = r.query; state.view = "overview"; render(); } return; }
