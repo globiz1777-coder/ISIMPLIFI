@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trend Scout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: sticky search bar on top, tab strip, one working panel below. Radar-teal ink on a cool, faintly green paper. */
+:root{
+  --bg:#f4f7f6; --panel:#ffffff; --sunk:#e9efed; --line:#d5dfdc; --fg:#132422; --muted:#556b67;
+  --accent:#0c6e66; --accent-ink:#ffffff; --accent-soft:#d7ece9;
+  --good:#1d7a35; --warn:#a55f00; --bad:#b42318; --info:#2a5db0;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Inter", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", Consolas, "Courier New", monospace;
+  --r:10px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0d1716; --panel:#132120; --sunk:#0a1211; --line:#24403c; --fg:#e4efed; --muted:#93aba6;
+  --accent:#3fc1b3; --accent-ink:#04201d; --accent-soft:#163a36;
+  --good:#4cc46a; --warn:#e3a13c; --bad:#f07167; --info:#7aa7f0;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0d1716; --panel:#132120; --sunk:#0a1211; --line:#24403c; --fg:#e4efed; --muted:#93aba6;
+  --accent:#3fc1b3; --accent-ink:#04201d; --accent-soft:#163a36;
+  --good:#4cc46a; --warn:#e3a13c; --bad:#f07167; --info:#7aa7f0;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; color-scheme:dark }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body)}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:1.3rem;letter-spacing:-.01em}
+.brand svg{flex:none}
+.brand small{font:500 .72rem var(--f-body);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+form.search{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1;min-width:0}
+form.search input[type=text]{flex:1 1 260px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.seg button{border:0;background:transparent;padding:9px 12px;cursor:pointer;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--panel);padding:9px 14px;border-radius:var(--r);cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.small{padding:5px 10px;font-size:.85rem}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.platpick{display:flex;flex-wrap:wrap;gap:6px;padding-block:0 12px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:.82rem;background:var(--panel);cursor:pointer;user-select:none}
+.chip input{margin:0;accent-color:var(--accent)}
+.chip.off{opacity:.55}
+.chip .key{font:600 .65rem var(--f-mono);color:var(--warn);letter-spacing:.04em}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-top:16px}
+nav.tabs button{border:0;background:transparent;padding:10px 14px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
+nav.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+main{padding-block:18px 60px}
+h1,h2,h3{font-family:var(--f-display);letter-spacing:-.01em;text-wrap:balance;margin:0}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.tile .v{font:700 1.6rem var(--f-display);font-variant-numeric:tabular-nums}
+.tile .l{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.panel > h3{margin-bottom:10px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor;letter-spacing:.02em;white-space:nowrap}
+.pill.rising{color:var(--good)} .pill.emerging{color:var(--info)} .pill.fading{color:var(--muted)} .pill.steady{color:var(--muted)}
+.pill.ok{color:var(--good)} .pill.err{color:var(--bad)} .pill.skip{color:var(--muted)} .pill.run{color:var(--info)} .pill.warn{color:var(--warn)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card .term{font:700 1.15rem var(--f-display)}
+.score{font:700 1.4rem var(--f-mono);font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden;display:flex;gap:2px}
+.bar span{display:block;height:100%}
+details.how{font-size:.85rem}
+details.how summary{cursor:pointer;color:var(--accent);font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--f-mono);white-space:nowrap}
+.na{color:var(--muted);font-style:italic;font-family:var(--f-body);font-size:.8rem}
+.scroll{overflow-x:auto}
+.post{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.post:last-child{border-bottom:0}
+.post .sc{font:700 1.15rem var(--f-mono);text-align:center;background:var(--sunk);border-radius:8px;padding:8px 0;align-self:start}
+.post .sc small{display:block;font:500 .62rem var(--f-body);color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.post .t{font-weight:600;overflow-wrap:anywhere}
+.post .meta{font-size:.8rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+.metrics{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem}
+.metrics b{font-family:var(--f-mono);font-weight:600}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.empty h2{color:var(--fg);margin-bottom:8px}
+.suggest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.filters select,.filters input{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.status{display:flex;flex-wrap:wrap;gap:6px}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font:11px var(--f-body)}
+.chart .gridl{stroke:var(--line);stroke-width:1}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#tip{position:fixed;pointer-events:none;background:var(--fg);color:var(--bg);font-size:.8rem;padding:6px 9px;border-radius:6px;z-index:20;max-width:260px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field input,.field select,.field textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+.field label{font-weight:600;font-size:.85rem}
+.field .hint{font-size:.78rem;color:var(--muted)}
+.ai-out{white-space:normal;line-height:1.6;overflow-wrap:anywhere}
+.ai-out h4{font-family:var(--f-display);margin:14px 0 4px}
+.ai-out ul{margin:4px 0;padding-left:20px}
+.notice{border:1px solid var(--line);border-left:4px solid var(--warn);background:var(--panel);padding:10px 12px;border-radius:8px;font-size:.88rem}
+.notice.info{border-left-color:var(--info)}
+.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:30;font-size:.9rem}
+.kbd{font-family:var(--f-mono);background:var(--sunk);padding:1px 5px;border-radius:4px;font-size:.85em}
+ol.idea,ul.idea{margin:4px 0;padding-left:20px}
+@media (max-width:560px){ .post{grid-template-columns:44px 1fr} .brand small{display:none} }
+@media (max-width:760px){ header.top{position:static} }
+@media print{ header.top,nav.tabs,.btn,.filters,details.how summary{display:none!important} body{background:#fff;color:#000} .panel,.card,.tile{break-inside:avoid} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="var(--accent)" stroke-width="2"/><circle cx="15" cy="15" r="7.5" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity=".6"/><path d="M15 15 L26 9" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/><circle cx="21" cy="19" r="2.2" fill="var(--s2)"/></svg>
+      <div>Trend Scout<br><small>iSimplifi research desk</small></div>
+    </div>
+    <form class="search" id="searchForm" autocomplete="off">
+      <input type="text" id="q" placeholder="Niche, keyword or topic, e.g. Microsoft Copilot" aria-label="Niche, keyword or topic" required>
+      <div class="seg" role="group" aria-label="Research period" id="period">
+        <button type="button" data-d="7" aria-pressed="true">7 days</button>
+        <button type="button" data-d="14" aria-pressed="false">14 days</button>
+        <button type="button" data-d="30" aria-pressed="false">30 days</button>
+      </div>
+      <button class="btn primary" id="runBtn" type="submit">Research</button>
+    </form>
+  </div>
+  <div class="wrap platpick" id="platPick" aria-label="Platforms to search"></div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-v="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-v="topics" aria-selected="false">Trending topics</button>
+    <button role="tab" data-v="posts" aria-selected="false">Popular posts</button>
+    <button role="tab" data-v="questions" aria-selected="false">Questions</button>
+    <button role="tab" data-v="ideas" aria-selected="false">Content ideas</button>
+    <button role="tab" data-v="library" aria-selected="false">Saved library</button>
+    <button role="tab" data-v="sources" aria-selected="false">Sources &amp; keys</button>
+    <button role="tab" data-v="scoring" aria-selected="false">How scoring works</button>
+  </nav>
+  <main id="main"></main>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Trend Scout – trend research dashboard (single-file app)
+   Data: official APIs and permitted public endpoints only.
+   Scoring ideas adapted from last30days-skill (MIT, (c) 2026 Matt Van Horn):
+   per-platform log-weighted engagement, within-platform percentile
+   normalisation, linear freshness decay, source-quality weights,
+   entity grounding (drop items that don't mention the topic).
+   ============================================================ */
+
+const VERSION = "1.0";
+const LS_SETTINGS = "trendscout.settings.v1";
+const LS_LIBRARY = "trendscout.library.v1";
+const LS_UI = "trendscout.ui.v1";
+
+/* ---------- Platforms ---------- */
+const PLATFORMS = {
+  hackernews:   {label:"Hacker News", quality:80, needs:null, metricNames:{likes:"points",comments:"comments"},
+                 weights:{likes:.55, comments:.45}, wsrc:"last30days"},
+  reddit:       {label:"Reddit", quality:60, needs:null, metricNames:{likes:"upvotes",comments:"comments"},
+                 weights:{likes:.55, comments:.45}, wsrc:"adapted from last30days"},
+  youtube:      {label:"YouTube", quality:85, needs:"youtubeKey", metricNames:{views:"views",likes:"likes",comments:"comments"},
+                 weights:{views:.50, likes:.35, comments:.15}, wsrc:"last30days"},
+  bluesky:      {label:"Bluesky", quality:66, needs:null, metricNames:{likes:"likes",comments:"replies",shares:"reposts + quotes"},
+                 weights:{likes:.40, shares:.40, comments:.20}, wsrc:"last30days"},
+  mastodon:     {label:"Mastodon", quality:60, needs:null, metricNames:{likes:"favourites",comments:"replies",shares:"boosts"},
+                 weights:{likes:.40, shares:.35, comments:.25}, wsrc:"Trend Scout (guess)"},
+  devto:        {label:"DEV Community", quality:78, needs:null, metricNames:{likes:"reactions",comments:"comments"},
+                 weights:{likes:.60, comments:.40}, wsrc:"last30days"},
+  stackexchange:{label:"Stack Exchange", quality:75, needs:null, metricNames:{views:"views",likes:"votes",comments:"answers"},
+                 weights:{views:.40, likes:.40, comments:.20}, wsrc:"Trend Scout (guess)"},
+  github:       {label:"GitHub", quality:70, needs:null, metricNames:{likes:"stars",shares:"forks"},
+                 weights:{likes:.70, shares:.30}, wsrc:"Trend Scout (guess)"},
+  news:         {label:"News (GDELT)", quality:80, needs:null, metricNames:{},
+                 weights:{}, wsrc:"no engagement data"},
+};
+const METRICS = ["views","likes","comments","shares"];
+
+/* ---------- Storage helpers (all wrapped: storage can be blocked) ---------- */
+function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+
+const DEFAULT_SETTINGS = {
+  youtubeKey:"", githubToken:"", bskyHandle:"", bskyAppPassword:"",
+  mastodonInstance:"mastodon.social", stackSites:"stackoverflow,superuser",
+  saNewsOnly:false, anthropicKey:"", aiModel:"claude-opus-5-5",
+  audience:"South African professionals, teachers and small-business teams learning Microsoft 365 and AI",
+  enabled:{hackernews:true, reddit:true, youtube:true, bluesky:true, mastodon:true, devto:true, stackexchange:true, github:true, news:true}
+};
+const state = {
+  settings: Object.assign({}, DEFAULT_SETTINGS, lsGet(LS_SETTINGS, {})),
+  days: 7,
+  view: "overview",
+  report: null,      // raw report (saved form)
+  A: null,           // analysis derived from report
+  running: false,
+  progress: {},
+  filters: {platforms:null, format:"all", sort:"score", text:""},
+  confirmDelete: null,
+};
+state.settings.enabled = Object.assign({}, DEFAULT_SETTINGS.enabled, state.settings.enabled||{});
+const ui = lsGet(LS_UI, {});
+if(ui.days) state.days = ui.days;
+
+/* ---------- Small utils ---------- */
+const $ = (s, el=document) => el.querySelector(s);
+const enc = encodeURIComponent;
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function safeUrl(u){ return (typeof u === "string" && /^https:\/\//i.test(u)) ? u : ""; }
+function link(u, text){ const s = safeUrl(u); return s ? `<a href="${esc(s)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text); }
+function htmlToText(s){ if(!s) return ""; try{ return (new DOMParser().parseFromString(String(s), "text/html").documentElement.textContent || "").replace(/\s+/g," ").trim(); }catch(e){ return String(s); } }
+function fmtNum(n){ if(n === null || n === undefined || Number.isNaN(n)) return null; if(n >= 1e6) return (n/1e6).toFixed(n>=1e7?0:1)+"M"; if(n >= 1e4) return Math.round(n/1e3)+"k"; if(n>=1e3) return (n/1e3).toFixed(1)+"k"; return String(Math.round(n)); }
+function fmtDate(iso){ if(!iso) return "date unknown"; const d = new Date(iso); if(isNaN(d)) return "date unknown"; return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }
+function fmtDateTime(iso){ const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}); }
+function ymd(ms){ const d = new Date(ms); return d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,"0")+String(d.getUTCDate()).padStart(2,"0"); }
+function isoDay(ms){ return new Date(ms).toISOString().slice(0,10); }
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function log1p(v){ return (typeof v === "number" && isFinite(v) && v > 0) ? Math.log1p(v) : 0; }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function toast(msg){ const t = document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.textContent = msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
+function pct(cur, prev){ if(prev === null || prev === undefined || cur === null || cur === undefined) return null; if(prev === 0) return cur > 0 ? Infinity : 0; return (cur - prev) / prev * 100; }
+function fmtPct(p){ if(p === null) return "n/a"; if(p === Infinity) return "new"; const s = (p>0?"+":"") + Math.round(p) + "%"; return s; }
+
+class FetchError extends Error{ constructor(msg, status){ super(msg); this.status = status; } }
+async function getJSON(url, opts={}){
+  const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), opts.timeout || 25000);
+  let res;
+  try{ res = await fetch(url, {method: opts.method||"GET", headers: opts.headers||{}, body: opts.body, signal: ctl.signal}); }
+  catch(e){ clearTimeout(to); throw new FetchError(e.name === "AbortError" ? "Timed out" : "Blocked or unreachable (network or browser security block)", 0); }
+  clearTimeout(to);
+  if(!res.ok){
+    let detail = ""; try{ detail = (await res.text()).slice(0,200); }catch(e){}
+    throw new FetchError(`HTTP ${res.status}` + (detail ? ` – ${htmlToText(detail).slice(0,140)}` : ""), res.status);
+  }
+  const txt = await res.text();
+  try{ return JSON.parse(txt); }catch(e){ throw new FetchError("Unexpected reply (not JSON): " + htmlToText(txt).slice(0,120), res.status); }
+}
+
+/* ---------- Text processing ---------- */
+const STOP = new Set("a about above after again against all also am an and any are aren't as at be because been before being below between both but by can can't cannot could couldn't did didn't do does doesn't doing don't down during each few for from further get gets got had hadn't has hasn't have haven't having he her here hers herself him himself his how i i'm i've if in into is isn't it it's its itself just let's like make me more most much my myself new no nor not now of off on once only or other our ours out over own really same see she should so some such than that that's the their theirs them themselves then there there's these they they're this those through to too under until up us use used using very via want was wasn't we we're were what what's when where which while who whom why will with without won't would you you're your yours yourself yourselves one two three first last next year years day days week weeks month months today yesterday time way thing things lot lots still even ever every much many may might must need needs going go goes went come comes know think thoughts anyone someone something anything help please thanks thank hi hello best good great better bad really actually just via amp nbsp http https www com org net html quot gt lt de die en het van is vir met wat nie ons jy ek hulle sal kan oor".split(" "));
+function tokens(s){
+  return (String(s||"").toLowerCase().normalize("NFKC").match(/[\p{L}\p{N}][\p{L}\p{N}'’+#.\-]*/gu) || [])
+    .map(t => t.replace(/[’]/g,"'").replace(/^[.'\-]+|[.'\-+]+$/g,"").replace(/'s$/,""))
+    .filter(t => t.length > 0);
+}
+function queryTokens(q){ const t = tokens(q).filter(x => !STOP.has(x)); return t.length ? t : tokens(q); }
+function relevance(item, q, qt){
+  const text = (item.title + " " + item.text).toLowerCase();
+  if(text.includes(q.toLowerCase().trim())) return 100;
+  const set = new Set(tokens(text));
+  const has = t => set.has(t) || set.has(t+"s") || set.has(t.replace(/s$/,"")) || [...set].some(w => w.length > t.length+1 && w.startsWith(t) && t.length >= 5);
+  const matched = qt.filter(has).length;
+  let r;
+  if(!qt.length) r = 0;
+  else if(has(qt[0])) r = 50 + 50 * matched / qt.length;
+  else r = 40 * matched / qt.length;
+  if(item.tagMatched) r = Math.max(r, 50); // fetched by exact hashtag/tag, relevant by construction
+  return Math.round(r);
+}
+const Q_RE = /^(how|what|why|when|where|which|who|is|are|can|could|should|does|do|did|will|would|has|have|any|anyone)\b/i;
+function isQuestion(title){ const t = (title||"").trim(); return /\?\s*$/.test(t) || (Q_RE.test(t) && t.split(" ").length > 3); }
+const FORMAT_RULES = [
+  ["Question", it => isQuestion(it.title) || it.platform === "stackexchange"],
+  ["How-to / tutorial", it => /\b(how to|how i|guide|tutorial|step[- ]by[- ]step|walkthrough|tips?|tricks?|explained|beginner'?s?|course|learn)\b/i.test(it.title)],
+  ["List / round-up", it => /^\s*\d+\s|\btop\s?\d+|\b\d+\s(ways|tips|tools|things|reasons|mistakes|prompts|features)\b/i.test(it.title)],
+  ["Comparison", it => /\b(vs\.?|versus|compared|comparison|alternative|alternatives)\b/i.test(it.title)],
+  ["Tool / project showcase", it => it.platform === "github" || /^show hn|\b(i built|i made|we built|open[- ]source|launch(ed|ing)?|side project)\b/i.test(it.title)],
+  ["News / announcement", it => it.platform === "news" || /\b(announc|launch|releas|introduc|now available|rolls? out|update[sd]?|unveil|report)/i.test(it.title)],
+  ["Opinion / discussion", it => /\b(i think|unpopular opinion|hot take|rant|my take|thoughts on|is it just me|why i|am i the only)\b/i.test(it.title+" "+it.text.slice(0,140))],
+];
+function formatsOf(it){
+  const f = FORMAT_RULES.filter(([,fn]) => fn(it)).map(([n]) => n);
+  if(it.platform === "youtube") f.unshift(it.extra && it.extra.durationSec !== undefined && it.extra.durationSec <= 180 ? "Short video (≤3 min)" : "Video");
+  if(!f.length) f.push("Other / general post");
+  return f;
+}
+
+/* ---------- Data sources ---------- */
+function windowFor(days){ const now = Date.now(); return {now, days, since: now - days*864e5, prevSince: now - 2*days*864e5}; }
+function within(it, w){ const t = Date.parse(it.publishedAt); return !isNaN(t) && t >= w.since && t <= w.now + 36e5; }
+
+const SOURCES = {
+  async hackernews(q, w){
+    const base = "https://hn.algolia.com/api/v1/search";
+    const s = Math.floor(w.since/1000), p = Math.floor(w.prevSince/1000);
+    const d = await getJSON(`${base}?query=${enc(q)}&tags=story&hitsPerPage=100&numericFilters=${enc("created_at_i>"+s)}`);
+    const items = (d.hits||[]).map(h => ({
+      platform:"hackernews", id:"hn-"+h.objectID, title:h.title||"", text:htmlToText(h.story_text||"").slice(0,500),
+      url:`https://news.ycombinator.com/item?id=${h.objectID}`, extUrl:h.url||"", author:h.author||"", publishedAt:h.created_at,
+      metrics:{views:null, likes:h.points ?? null, comments:h.num_comments ?? null, shares:null}}));
+    let history = null;
+    try{
+      const prev = await getJSON(`${base}?query=${enc(q)}&tags=story&hitsPerPage=0&numericFilters=${enc("created_at_i>"+p+",created_at_i<="+s)}`);
+      history = {label:"Stories posted", current:d.nbHits ?? items.length, previous:prev.nbHits ?? null};
+    }catch(e){}
+    return {items, history};
+  },
+  async reddit(q, w){
+    const t = w.days <= 7 ? "week" : "month";
+    const d = await getJSON(`https://www.reddit.com/search.json?q=${enc(q)}&sort=top&t=${t}&limit=100&raw_json=1`);
+    const items = ((d.data && d.data.children) || []).map(c => c.data).filter(Boolean).map(p => ({
+      platform:"reddit", id:"rd-"+p.id, title:p.title||"", text:(p.selftext||"").slice(0,500),
+      url:"https://www.reddit.com"+(p.permalink||""), extUrl:p.url_overridden_by_dest||"", author:p.author||"",
+      community:"r/"+(p.subreddit||""), publishedAt:new Date((p.created_utc||0)*1000).toISOString(),
+      metrics:{views:null, likes:p.score ?? null, comments:p.num_comments ?? null, shares:null}}));
+    return {items, history:null, note:"Reddit's public JSON gives no view or share counts, and no previous-period totals."};
+  },
+  async youtube(q, w, S){
+    if(!S.youtubeKey) return {skipped:"Add a free YouTube Data API key in Sources & keys."};
+    const k = enc(S.youtubeKey);
+    const sr = await getJSON(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=viewCount&maxResults=50&relevanceLanguage=en&q=${enc(q)}&publishedAfter=${enc(new Date(w.since).toISOString())}&key=${k}`);
+    const ids = (sr.items||[]).map(i => i.id && i.id.videoId).filter(Boolean);
+    if(!ids.length) return {items:[], history:null};
+    const vr = await getJSON(`https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet,contentDetails&id=${ids.join(",")}&key=${k}`);
+    const num = v => (v === undefined || v === null) ? null : Number(v);
+    const items = (vr.items||[]).map(v => ({
+      platform:"youtube", id:"yt-"+v.id, title:htmlToText(v.snippet.title), text:(v.snippet.description||"").slice(0,500),
+      url:`https://www.youtube.com/watch?v=${v.id}`, author:v.snippet.channelTitle||"", publishedAt:v.snippet.publishedAt,
+      extra:{durationSec: isoDur(v.contentDetails && v.contentDetails.duration)},
+      metrics:{views:num(v.statistics.viewCount), likes:num(v.statistics.likeCount), comments:num(v.statistics.commentCount), shares:null}}));
+    return {items, history:null, note:"YouTube does not publish share counts. Likes or comments show as n/a when the creator hides or disables them. Each search uses about 101 of your 10,000 free daily quota units."};
+  },
+  async bluesky(q, w, S){
+    const qs = `q=${enc(q)}&sort=top&limit=100&since=${enc(new Date(w.since).toISOString())}`;
+    let d, how = "public";
+    try{ d = await getJSON(`https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?${qs}`); }
+    catch(e){
+      if(!(S.bskyHandle && S.bskyAppPassword)) throw new FetchError(e.message + ". Bluesky may need a free app password: add one in Sources & keys.", e.status);
+      const sess = await getJSON("https://bsky.social/xrpc/com.atproto.server.createSession", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({identifier:S.bskyHandle.replace(/^@/,""), password:S.bskyAppPassword})});
+      d = await getJSON(`https://bsky.social/xrpc/app.bsky.feed.searchPosts?${qs}`, {headers:{Authorization:"Bearer "+sess.accessJwt}});
+      how = "signed in";
+    }
+    const items = (d.posts||[]).map(p => {
+      const txt = (p.record && p.record.text) || ""; const rkey = (p.uri||"").split("/").pop(); const h = p.author && p.author.handle;
+      return {platform:"bluesky", id:"bs-"+rkey, title:txt.length > 140 ? txt.slice(0,137)+"…" : txt, text:txt,
+        url: h && rkey ? `https://bsky.app/profile/${h}/post/${rkey}` : "", author:h||"", publishedAt:(p.record && p.record.createdAt) || p.indexedAt,
+        metrics:{views:null, likes:p.likeCount ?? null, comments:p.replyCount ?? null, shares:(p.repostCount ?? 0) + (p.quoteCount ?? 0)}};
+    });
+    return {items, history:null, note:`Searched ${how}. Bluesky has no view counts.`};
+  },
+  async mastodon(q, w, S){
+    const inst = (S.mastodonInstance||"mastodon.social").replace(/^https?:\/\//,"").replace(/\/.*$/,"");
+    const tag = q.replace(/[^\p{L}\p{N}_]/gu,"");
+    if(!tag) return {skipped:"Topic can't be turned into a hashtag."};
+    let url = `https://${inst}/api/v1/timelines/tag/${enc(tag)}?limit=40`; const out = [];
+    for(let page = 0; page < 5 && url; page++){
+      const d = await getJSON(url);
+      if(!Array.isArray(d) || !d.length) break;
+      out.push(...d);
+      const last = d[d.length-1];
+      if(Date.parse(last.created_at) < w.since) break;
+      url = `https://${inst}/api/v1/timelines/tag/${enc(tag)}?limit=40&max_id=${enc(last.id)}`;
+    }
+    const items = out.map(s => { const txt = htmlToText(s.content); return {
+      platform:"mastodon", id:"md-"+s.id, title:txt.length > 140 ? txt.slice(0,137)+"…" : txt, text:txt.slice(0,500), tagMatched:true,
+      url:s.url||s.uri||"", author:(s.account && s.account.acct)||"", publishedAt:s.created_at,
+      metrics:{views:null, likes:s.favourites_count ?? null, comments:s.replies_count ?? null, shares:s.reblogs_count ?? null}}; });
+    return {items, history:null, note:`Hashtag #${tag} on ${inst} (this server's view of the fediverse). No view counts.`};
+  },
+  async devto(q, w){
+    const words = q.toLowerCase().split(/\s+/).map(x => x.replace(/[^a-z0-9]/g,"")).filter(x => x && !STOP.has(x));
+    const tries = [words.join("")]; const longest = [...words].sort((a,b)=>b.length-a.length)[0];
+    if(longest && longest !== tries[0]) tries.push(longest);
+    let d = [], used = "";
+    for(const tag of tries){ if(!tag) continue; d = await getJSON(`https://dev.to/api/articles?tag=${enc(tag)}&top=${w.days}&per_page=100`); used = tag; if(d.length) break; }
+    const items = (d||[]).map(a => ({
+      platform:"devto", id:"dv-"+a.id, title:a.title||"", text:(a.description||"") + " " + (a.tag_list||[]).join(" "), tagMatched:true,
+      url:a.url||"", author:(a.user && a.user.name)||"", publishedAt:a.published_at,
+      metrics:{views:null, likes:a.public_reactions_count ?? null, comments:a.comments_count ?? null, shares:null}}));
+    return {items, history:null, note: used ? `Tag #${used}. DEV doesn't publish views or shares.` : ""};
+  },
+  async stackexchange(q, w, S){
+    const sites = (S.stackSites||"stackoverflow").split(",").map(s=>s.trim()).filter(Boolean).slice(0,3);
+    const s = Math.floor(w.since/1000), p = Math.floor(w.prevSince/1000);
+    let items = [], cur = 0, prev = 0, histOk = true, quota = null;
+    for(const site of sites){
+      const base = `https://api.stackexchange.com/2.3/search/advanced?q=${enc(q)}&site=${enc(site)}`;
+      const d = await getJSON(`${base}&order=desc&sort=votes&pagesize=50&fromdate=${s}`);
+      quota = d.quota_remaining ?? quota;
+      items.push(...(d.items||[]).map(x => ({
+        platform:"stackexchange", id:`se-${site}-${x.question_id}`, title:htmlToText(x.title), text:(x.tags||[]).join(" "),
+        url:x.link||"", author:htmlToText(x.owner && x.owner.display_name), community:site, publishedAt:new Date(x.creation_date*1000).toISOString(),
+        extra:{answered:!!x.is_answered},
+        metrics:{views:x.view_count ?? null, likes:x.score ?? null, comments:x.answer_count ?? null, shares:null}})));
+      try{
+        const [c, pv] = await Promise.all([getJSON(`${base}&fromdate=${s}&filter=total`), getJSON(`${base}&fromdate=${p}&todate=${s}&filter=total`)]);
+        cur += c.total||0; prev += pv.total||0;
+      }catch(e){ histOk = false; }
+    }
+    return {items, history: histOk ? {label:"Questions asked", current:cur, previous:prev} : null,
+      note:`Sites: ${sites.join(", ")}. “Comments” here means answers.` + (quota !== null ? ` Free quota left today: ${quota}.` : "")};
+  },
+  async github(q, w, S){
+    const h = S.githubToken ? {Authorization:"Bearer "+S.githubToken} : {};
+    const base = "https://api.github.com/search/repositories";
+    const d = await getJSON(`${base}?q=${enc(q+" created:>="+isoDay(w.since))}&sort=stars&order=desc&per_page=50`, {headers:h});
+    const items = (d.items||[]).map(r => ({
+      platform:"github", id:"gh-"+r.id, title:r.full_name + (r.description ? " – " + r.description : ""), text:(r.description||"") + " " + (r.topics||[]).join(" "),
+      url:r.html_url, author:(r.owner && r.owner.login)||"", publishedAt:r.created_at,
+      metrics:{views:null, likes:r.stargazers_count ?? null, comments:null, shares:r.forks_count ?? null}}));
+    let history = null;
+    try{
+      const pv = await getJSON(`${base}?q=${enc(q+" created:"+isoDay(w.prevSince)+".."+isoDay(w.since - 864e5))}&per_page=1`, {headers:h});
+      history = {label:"New repositories", current:d.total_count ?? items.length, previous:pv.total_count ?? null};
+    }catch(e){}
+    return {items, history, note:"New repositories created in the period, ranked by stars. Stars count as likes, forks as shares."};
+  },
+  async news(q, w, S){
+    const term = /\s/.test(q.trim()) ? `"${q.trim()}"` : q.trim();
+    const query = term + (S.saNewsOnly ? " sourcecountry:SF" : "");
+    const base = `https://api.gdeltproject.org/api/v2/doc/doc?query=${enc(query)}&format=json`;
+    const d = await getJSON(`${base}&mode=artlist&maxrecords=75&sort=hybridrel&timespan=${w.days}d`);
+    const items = (d.articles||[]).map((a,i) => ({
+      platform:"news", id:"nw-"+(a.url||i), title:a.title||"", text:"", url:a.url||"", author:a.domain||"",
+      community:a.sourcecountry||"", publishedAt:gdeltDate(a.seendate),
+      metrics:{views:null, likes:null, comments:null, shares:null}}));
+    let history = null;
+    try{
+      await sleep(5500); // GDELT asks for at most one request every 5 seconds
+      const t = await getJSON(`${base}&mode=timelinevolraw&timespan=${w.days*2}d`);
+      const pts = (t.timeline && t.timeline[0] && t.timeline[0].data) || [];
+      let c = 0, p = 0; for(const x of pts){ const ms = Date.parse(gdeltDate(x.date)); if(ms >= w.since) c += x.value||0; else p += x.value||0; }
+      if(pts.length) history = {label:"News articles", current:c, previous:p};
+    }catch(e){}
+    return {items, history, note:"GDELT lists news articles worldwide" + (S.saNewsOnly ? " (South African sources only)" : "") + ". It has no engagement figures, so these items score on relevance, freshness and source only."};
+  },
+};
+function gdeltDate(s){ const m = /^(\d{4})(\d{2})(\d{2})T?(\d{2})?(\d{2})?(\d{2})?/.exec(s||""); return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]||"00"}:${m[5]||"00"}:${m[6]||"00"}Z` : null; }
+function isoDur(s){ const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(s||""); if(!m) return undefined; return (+m[1]||0)*86400 + (+m[2]||0)*3600 + (+m[3]||0)*60 + (+m[4]||0); }
+
+async function wikiInterest(q, w){
+  const os = await getJSON(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${enc(q)}&limit=1&namespace=0&format=json&origin=*`);
+  const title = os && os[1] && os[1][0]; if(!title) return null;
+  const end = w.now - 864e5; // pageviews lag about a day
+  const d = await getJSON(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${enc(title.replace(/ /g,"_"))}/daily/${ymd(w.prevSince)}/${ymd(end)}`);
+  const daily = (d.items||[]).map(x => ({date:`${x.timestamp.slice(0,4)}-${x.timestamp.slice(4,6)}-${x.timestamp.slice(6,8)}`, views:x.views}));
+  return {title, url:(os[3] && os[3][0]) || `https://en.wikipedia.org/wiki/${enc(title.replace(/ /g,"_"))}`, daily};
+}
+
+/* ---------- Research run ---------- */
+async function runResearch(q){
+  if(state.running) return;
+  q = q.trim(); if(!q) return;
+  const S = state.settings, w = windowFor(state.days);
+  const chosen = Object.keys(PLATFORMS).filter(p => S.enabled[p]);
+  if(!chosen.length){ toast("Pick at least one platform."); return; }
+  state.running = true; state.progress = {};
+  chosen.forEach(p => state.progress[p] = {status:"run"});
+  state.view = "overview"; render();
+  const report = {id:uid(), v:VERSION, query:q, days:state.days, createdAt:new Date().toISOString(), window:w, sources:{}, items:[], wiki:null, aiIdeas:null, saNewsOnly:!!S.saNewsOnly};
+  const tasks = chosen.map(async p => {
+    try{
+      const r = await SOURCES[p](q, w, S);
+      if(r.skipped){ report.sources[p] = {status:"skip", message:r.skipped, count:0}; }
+      else{
+        const inWin = r.items.filter(it => within(it, w));
+        report.items.push(...inWin);
+        report.sources[p] = {status:"ok", count:inWin.length, history:r.history||null, note:r.note||""};
+      }
+    }catch(e){ report.sources[p] = {status:"err", message:e.message||String(e), count:0}; }
+    state.progress[p] = report.sources[p]; renderStatusOnly();
+  });
+  tasks.push((async()=>{ try{ report.wiki = await wikiInterest(q, w); }catch(e){ report.wiki = {error:e.message}; } })());
+  await Promise.all(tasks);
+  // de-duplicate by URL
+  const seen = new Set(); report.items = report.items.filter(it => { const k = (it.url||it.id).replace(/#.*$/,"").replace(/\/+$/,"").toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
+  state.running = false;
+  setReport(report);
+  render();
+}
+function setReport(report){ state.report = report; state.A = analyse(report); state.filters.platforms = null; }
+
+/* ---------- Analysis & scoring ---------- */
+function engagementRaw(it){
+  const W = PLATFORMS[it.platform].weights; const keys = Object.keys(W);
+  if(!keys.length) return null;
+  const avail = keys.filter(k => it.metrics[k] !== null && it.metrics[k] !== undefined);
+  if(!avail.length) return null;
+  return keys.reduce((s,k) => s + W[k] * log1p(it.metrics[k]), 0);
+}
+function analyse(report){
+  const q = report.query, qt = queryTokens(q), w = report.window, days = report.days;
+  let items = report.items.map(it => Object.assign({}, it, {text:it.text||"", title:it.title||""}));
+  items.forEach(it => { it.rel = relevance(it, q, qt); });
+  const dropped = items.filter(it => it.rel === 0).length;
+  items = items.filter(it => it.rel > 0);   // entity grounding: drop items that never mention the topic
+  // engagement percentile within each platform
+  const byP = {};
+  items.forEach(it => { it.engRaw = engagementRaw(it); (byP[it.platform] = byP[it.platform]||[]).push(it); });
+  Object.values(byP).forEach(arr => {
+    const vals = arr.filter(x => x.engRaw !== null).map(x => x.engRaw);
+    arr.forEach(it => {
+      if(it.engRaw === null){ it.eng = null; return; }
+      const n = vals.length; if(n === 1){ it.eng = 50; return; }
+      const below = vals.filter(v => v < it.engRaw).length, equal = vals.filter(v => v === it.engRaw).length;
+      it.eng = Math.round((below + 0.5*(equal-1)) / (n-1) * 100);
+    });
+  });
+  items.forEach(it => {
+    const age = (w.now - Date.parse(it.publishedAt)) / 864e5;
+    it.fresh = Math.round(clamp(100 * (1 - age / days), 0, 100));
+    it.quality = PLATFORMS[it.platform].quality;
+    it.score = Math.round(0.45*(it.eng ?? 0) + 0.30*it.rel + 0.15*it.fresh + 0.10*it.quality);
+    it.formats = formatsOf(it);
+    it.isQ = isQuestion(it.title) || it.platform === "stackexchange";
+    it.recent = Date.parse(it.publishedAt) >= w.now - days*864e5/3;
+  });
+  items.sort((a,b) => b.score - a.score);
+
+  // topics: recurring terms across items
+  const qset = new Set(qt);
+  const docs = new Map();
+  items.forEach(it => {
+    const tk = tokens((it.title + " " + it.text.slice(0,280)).replace(/[-_\/]+/g," ")).filter(t => t.length > 1 && !/^\d+$/.test(t));
+    const terms = new Set();
+    tk.forEach((t,i) => {
+      if(!STOP.has(t) && !qset.has(t) && t.length >= 3) terms.add(t);
+      const n = tk[i+1];
+      if(n && !STOP.has(t) && !STOP.has(n) && !(qset.has(t) && qset.has(n)) && t !== n) terms.add(t+" "+n);
+    });
+    terms.forEach(term => { if(!docs.has(term)) docs.set(term, []); docs.get(term).push(it); });
+  });
+  const minDocs = items.length >= 40 ? 3 : 2;
+  let cands = [...docs.entries()].filter(([,arr]) => arr.length >= minDocs && new Set(arr.map(x=>x.author)).size >= Math.min(2, arr.length));
+  const activeP = new Set(items.map(x => x.platform)).size || 1;
+  // volume counts at most 8 posts per platform, so one noisy platform can't dominate
+  const capN = arr => { const c = {}; arr.forEach(x => c[x.platform] = (c[x.platform]||0)+1); return Object.values(c).reduce((s,v) => s + Math.min(v, 8), 0); };
+  const maxDocs = Math.max(1, ...cands.map(([,a]) => capN(a)));
+  let topics = cands.map(([term, arr]) => {
+    const engs = arr.map(x => x.eng).filter(x => x !== null);
+    const plats = [...new Set(arr.map(x => x.platform))];
+    const recentShare = arr.filter(x => x.recent).length / arr.length;
+    const c = {
+      volume: Math.round(capN(arr) / maxDocs * 100),
+      engagement: engs.length ? Math.round(engs.reduce((a,b)=>a+b,0) / engs.length) : 0,
+      spread: Math.round(plats.length / activeP * 100),
+      momentum: Math.round(clamp(recentShare / (1/3) * 50, 0, 100)),
+    };
+    const score = Math.round(0.35*c.volume + 0.30*c.engagement + 0.20*c.spread + 0.15*c.momentum);
+    return {term, items:arr, n:arr.length, plats, c, score, recentShare, engN:engs.length};
+  });
+  // drop single words that mostly live inside a stronger two-word phrase
+  const bigrams = topics.filter(t => t.term.includes(" "));
+  topics = topics.filter(t => t.term.includes(" ") || !bigrams.some(b => b.term.split(" ").includes(t.term) && b.n >= 0.6 * t.n));
+  // drop phrases whose posts are the same set as a higher-scoring phrase
+  topics.sort((a,b) => b.score - a.score || b.n - a.n);
+  const kept = [];
+  for(const t of topics){
+    const ids = new Set(t.items.map(x=>x.id));
+    if(kept.some(k => { const kids = new Set(k.items.map(x=>x.id)); const inter = [...ids].filter(i => kids.has(i)).length; return inter / Math.min(ids.size, kids.size) >= 0.85 && (k.term.includes(t.term) || t.term.includes(k.term) || inter === ids.size); })) continue;
+    kept.push(t); if(kept.length >= 30) break;
+  }
+  const medianN = kept.length ? [...kept].sort((a,b)=>a.n-b.n)[Math.floor(kept.length/2)].n : 0;
+  kept.forEach(t => {
+    t.trend = t.recentShare >= 0.5 ? (t.n <= Math.max(medianN, 3) ? "emerging" : "rising") : t.recentShare < 0.15 ? "fading" : "steady";
+    t.topPosts = [...t.items].sort((a,b) => b.score - a.score).slice(0,3);
+    t.questions = t.items.filter(x => x.isQ).sort((a,b)=>b.score-a.score).slice(0,3);
+  });
+
+  // formats
+  const fm = {};
+  items.forEach(it => it.formats.forEach(f => { (fm[f] = fm[f] || {name:f, n:0, engs:[]}); fm[f].n++; if(it.eng !== null) fm[f].engs.push(it.eng); }));
+  const formats = Object.values(fm).map(f => ({name:f.name, n:f.n, eng: f.engs.length ? Math.round(f.engs.reduce((a,b)=>a+b,0)/f.engs.length) : null})).sort((a,b) => b.n - a.n);
+
+  // daily activity
+  const daily = []; for(let i = days-1; i >= 0; i--){ const d = isoDay(w.now - i*864e5); daily.push({date:d, n:0, byP:{}}); }
+  const dIdx = Object.fromEntries(daily.map((d,i)=>[d.date,i]));
+  items.forEach(it => { const k = (it.publishedAt||"").slice(0,10); if(k in dIdx){ daily[dIdx[k]].n++; daily[dIdx[k]].byP[it.platform] = (daily[dIdx[k]].byP[it.platform]||0)+1; } });
+
+  // platform stats
+  const pstats = Object.keys(report.sources).map(p => {
+    const arr = items.filter(x => x.platform === p);
+    const med = k => { const v = arr.map(x => x.metrics[k]).filter(x => x !== null && x !== undefined).sort((a,b)=>a-b); return v.length ? v[Math.floor(v.length/2)] : null; };
+    return {p, n:arr.length, med:Object.fromEntries(METRICS.map(k => [k, med(k)])), src:report.sources[p]};
+  });
+  const questions = items.filter(x => x.isQ).slice(0, 25);
+  return {items, topics:kept, formats, daily, pstats, questions, dropped, qt};
+}
+
+/* ---------- Rendering ---------- */
+function renderPlatPick(){
+  const S = state.settings;
+  $("#platPick").innerHTML = Object.entries(PLATFORMS).map(([k,p]) => {
+    const needsKey = p.needs && !S[p.needs];
+    return `<label class="chip ${S.enabled[k] ? "" : "off"}" title="${needsKey ? "Needs an API key (see Sources & keys)" : ""}"><input type="checkbox" data-p="${k}" ${S.enabled[k] ? "checked" : ""}> ${esc(p.label)} ${needsKey ? '<span class="key">KEY</span>' : ""}</label>`;
+  }).join("");
+}
+function statusPill(s){
+  if(!s) return "";
+  const map = {run:["run","Searching…"], ok:["ok","OK"], err:["err","Failed"], skip:["skip","Skipped"]};
+  const [cls, txt] = map[s.status] || ["skip", s.status];
+  return `<span class="pill ${cls}">${txt}${s.status === "ok" ? ` · ${s.count}` : ""}</span>`;
+}
+function renderStatusOnly(){ const el = $("#statusRow"); if(el) el.innerHTML = statusChips(state.progress); }
+function statusChips(src){
+  return Object.entries(src).map(([p,s]) => `<span class="chip" title="${esc(s.message||s.note||"")}">${esc(PLATFORMS[p].label)} ${statusPill(s)}</span>`).join("");
+}
+
+function render(){
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === state.view));
+  document.querySelectorAll("#period button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.d === state.days)));
+  $("#runBtn").disabled = state.running; $("#runBtn").textContent = state.running ? "Researching…" : "Research";
+  renderPlatPick();
+  const m = $("#main");
+  const views = {overview:vOverview, topics:vTopics, posts:vPosts, questions:vQuestions, ideas:vIdeas, library:vLibrary, sources:vSources, scoring:vScoring};
+  m.innerHTML = views[state.view]();
+  if(state.view === "overview" && state.A) drawCharts();
+}
+
+function needReport(){
+  if(state.running) return `<div class="panel"><h3>Researching “${esc($("#q").value)}”</h3><p class="muted small">Each platform is searched directly from your browser. News waits 5 seconds between requests, as GDELT asks.</p><div class="status" id="statusRow">${statusChips(state.progress)}</div></div>`;
+  if(state.report) return "";
+  const lib = lsGet(LS_LIBRARY, []);
+  return `<div class="empty"><h2>Find what your audience is talking about</h2>
+    <p>Type a niche, keyword or topic above, pick 7, 14 or 30 days, then press <b>Research</b>.<br>Every post, number and link comes straight from the platform. Nothing is made up.</p>
+    <div class="suggest">${["Microsoft Copilot","AI in education","digital literacy","Excel tips","prompt engineering"].map(s => `<button class="btn small" data-suggest="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+    ${lib.length ? `<p class="small" style="margin-top:18px">You have ${lib.length} saved report${lib.length>1?"s":""}. <button class="btn small" data-go="library">Open saved library</button></p>` : ""}
+  </div>`;
+}
+
+function reportHeader(){
+  const R = state.report, A = state.A;
+  const saved = lsGet(LS_LIBRARY, []).some(r => r.id === R.id);
+  return `<div class="row" style="margin-bottom:14px">
+    <div><h2>“${esc(R.query)}” · last ${R.days} days</h2>
+    <div class="muted small">Researched ${esc(fmtDateTime(R.createdAt))} · ${A.items.length} posts kept${A.dropped ? ` · ${A.dropped} off-topic results removed` : ""}</div></div>
+    <span class="spacer"></span>
+    <button class="btn small" data-act="save">${saved ? "Saved ✓ (update)" : "Save report"}</button>
+    <button class="btn small" data-act="csv">Export CSV</button>
+    <button class="btn small" data-act="md">Export report (.md)</button>
+    <button class="btn small" data-act="json">Export JSON</button>
+    <button class="btn small" data-act="print">Print / PDF</button>
+  </div>`;
+}
+
+function vOverview(){
+  const nr = needReport(); if(nr) return nr;
+  const R = state.report, A = state.A;
+  const ok = Object.values(R.sources).filter(s => s.status === "ok").length;
+  const top = A.topics[0];
+  const hist = Object.entries(R.sources).filter(([,s]) => s.history);
+  const tot = hist.reduce((a,[,s]) => ({c:a.c + (s.history.current||0), p:a.p + (s.history.previous||0)}), {c:0,p:0});
+  const cmp = compareWithSaved();
+  return reportHeader() + `
+  <div class="status" style="margin-bottom:14px">${statusChips(R.sources)}</div>
+  <div class="tiles">
+    <div class="tile"><div class="l">Posts found</div><div class="v">${A.items.length}</div></div>
+    <div class="tile"><div class="l">Platforms answering</div><div class="v">${ok}/${Object.keys(R.sources).length}</div></div>
+    <div class="tile"><div class="l">Top topic</div><div class="v" style="font-size:1.15rem">${top ? esc(top.term) : "–"}</div></div>
+    <div class="tile"><div class="l">Volume vs previous ${R.days} days</div><div class="v">${hist.length ? esc(fmtPct(pct(tot.c, tot.p))) : "n/a"}</div><div class="small muted">${hist.length ? `${tot.c.toLocaleString("en-GB")} vs ${tot.p.toLocaleString("en-GB")} · ${hist.length} source${hist.length>1?"s":""}` : "No source gave history"}</div></div>
+  </div>
+  ${cmp}
+  <div class="grid g2" style="margin-top:16px">
+    <div class="panel chart"><h3>Top topics by trend score</h3><div id="chTopics"></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Volume</span><span><i style="background:var(--s2)"></i>Engagement</span><span><i style="background:var(--s3)"></i>Platform spread</span><span><i style="background:var(--s4)"></i>Momentum</span></div>
+      <p class="small muted">Each bar shows how much each part adds to the score (out of 100). <button class="btn small" data-go="scoring">How it's worked out</button></p></div>
+    <div class="panel chart"><h3>Posts per day</h3><div id="chDaily"></div><p class="small muted">Dates use each post's publication date (UTC).</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="panel"><h3>Now vs the previous ${R.days} days</h3>${historyTable()}</div>
+    <div class="panel chart"><h3>Wikipedia interest</h3>${wikiBlock()}</div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="panel"><h3>Engagement by platform (median per post)</h3>${platformTable()}</div>
+    <div class="panel"><h3>Content formats</h3>${formatsTable()}</div>
+  </div>
+  <div class="panel" style="margin-top:16px"><div class="row"><h3>Top trend cards</h3><span class="spacer"></span><button class="btn small" data-go="topics">All topics</button></div>
+    <div class="grid g3" style="margin-top:10px">${A.topics.slice(0,6).map(topicCard).join("") || '<p class="muted">Not enough overlapping posts to find recurring topics. Try 30 days or a broader keyword.</p>'}</div></div>`;
+}
+
+function historyTable(){
+  const R = state.report;
+  const rows = Object.entries(R.sources).map(([p,s]) => {
+    const h = s.history;
+    if(!h) return `<tr><td>${esc(PLATFORMS[p].label)}</td><td colspan="3" class="na">${s.status === "ok" ? "Not available from this source" : "Source didn't answer"}</td></tr>`;
+    const ch = pct(h.current, h.previous);
+    const col = ch === null ? "" : ch > 10 ? "var(--good)" : ch < -10 ? "var(--bad)" : "var(--muted)";
+    return `<tr><td>${esc(PLATFORMS[p].label)}<div class="small muted">${esc(h.label)}</div></td><td class="n">${(h.current??0).toLocaleString("en-GB")}</td><td class="n">${h.previous === null ? '<span class="na">n/a</span>' : h.previous.toLocaleString("en-GB")}</td><td class="n" style="color:${col}">${esc(fmtPct(ch))}</td></tr>`;
+  }).join("");
+  return `<div class="scroll"><table><thead><tr><th>Source</th><th class="n">This period</th><th class="n">Previous</th><th class="n">Change</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="small muted">Counts are each platform's own totals for matching posts, not only the ones listed here.</p>`;
+}
+function wikiBlock(){
+  const W = state.report.wiki;
+  if(!W) return `<p class="na">No matching Wikipedia article.</p>`;
+  if(W.error) return `<p class="na">Wikipedia didn't answer: ${esc(W.error)}</p>`;
+  const R = state.report, since = isoDay(R.window.since);
+  const cur = W.daily.filter(d => d.date >= since).reduce((a,d)=>a+d.views,0), prev = W.daily.filter(d => d.date < since).reduce((a,d)=>a+d.views,0);
+  const hasPrev = W.daily.filter(d => d.date < since).length >= Math.min(R.days, 3);
+  return `<p class="small">Daily views of ${link(W.url, W.title)}: <b class="mono">${cur.toLocaleString("en-GB")}</b> this period vs ${hasPrev ? `<b class="mono">${prev.toLocaleString("en-GB")}</b> before (${esc(fmtPct(pct(cur,prev)))})` : '<span class="na">n/a</span> before (no earlier data)'}.</p><div id="chWiki"></div>
+  <p class="small muted">Closest article match; check it's the right subject. Shaded part = this period.</p>`;
+}
+function platformTable(){
+  const A = state.A;
+  const cell = (p, k, v) => { const nm = PLATFORMS[p].metricNames[k]; if(!nm) return `<td class="n"><span class="na">n/a</span></td>`; return `<td class="n" title="${esc(nm)}">${v === null ? '<span class="na">n/a</span>' : esc(fmtNum(v))}</td>`; };
+  return `<div class="scroll"><table><thead><tr><th>Platform</th><th class="n">Posts</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Comments</th><th class="n">Shares</th></tr></thead><tbody>
+    ${A.pstats.map(s => `<tr><td>${esc(PLATFORMS[s.p].label)}</td><td class="n">${s.n}</td>${METRICS.map(k => cell(s.p, k, s.med[k])).join("")}</tr>`).join("")}
+  </tbody></table></div><p class="small muted"><span class="na">n/a</span> = the platform doesn't publish that figure. Hover a number to see what the platform calls it (e.g. GitHub likes = stars).</p>`;
+}
+function formatsTable(){
+  const A = state.A;
+  return `<div class="scroll"><table><thead><tr><th>Format</th><th class="n">Posts</th><th class="n">Avg engagement</th></tr></thead><tbody>
+  ${A.formats.map(f => `<tr><td>${esc(f.name)}</td><td class="n">${f.n}</td><td class="n">${f.eng === null ? '<span class="na">n/a</span>' : f.eng + "/100"}</td></tr>`).join("")}
+  </tbody></table></div><p class="small muted">Formats are detected from titles with simple word rules. Avg engagement = average within-platform percentile (50 = typical).</p>`;
+}
+
+function trendPill(t){ const m = {rising:"↑ Rising", emerging:"✦ Emerging", fading:"↓ Fading", steady:"→ Steady"}; return `<span class="pill ${t}">${m[t]}</span>`; }
+function topicCard(t){
+  const c = t.c;
+  const seg = (v,w,col) => `<span style="width:${(v*w).toFixed(1)}%;background:${col}"></span>`;
+  return `<div class="card">
+    <div class="row"><span class="term">${esc(t.term)}</span><span class="spacer"></span><span class="score" title="Trend score out of 100">${t.score}</span></div>
+    <div class="row">${trendPill(t.trend)}<span class="small muted">${t.n} posts · ${t.plats.map(p => esc(PLATFORMS[p].label)).join(", ")}</span></div>
+    <div class="bar" aria-hidden="true">${seg(c.volume,.35,"var(--s1)")}${seg(c.engagement,.30,"var(--s2)")}${seg(c.spread,.20,"var(--s3)")}${seg(c.momentum,.15,"var(--s4)")}</div>
+    <div class="small">${t.topPosts.map(p => `<div>• ${link(p.url, p.title.slice(0,90) + (p.title.length>90?"…":""))} <span class="muted">(${esc(PLATFORMS[p.platform].label)}, ${esc(fmtDate(p.publishedAt))})</span></div>`).join("")}</div>
+    <details class="how"><summary>How this score was calculated</summary>
+      <table><tbody>
+      <tr><td>Volume</td><td class="n">${c.volume} × 0.35 = ${(c.volume*.35).toFixed(1)}</td></tr>
+      <tr><td>Engagement${t.engN < t.n ? ` <span class="na">(${t.engN} of ${t.n} posts have figures)</span>` : ""}</td><td class="n">${c.engagement} × 0.30 = ${(c.engagement*.30).toFixed(1)}</td></tr>
+      <tr><td>Platform spread</td><td class="n">${c.spread} × 0.20 = ${(c.spread*.20).toFixed(1)}</td></tr>
+      <tr><td>Momentum (${Math.round(t.recentShare*100)}% of posts in the latest third)</td><td class="n">${c.momentum} × 0.15 = ${(c.momentum*.15).toFixed(1)}</td></tr>
+      <tr><td><b>Trend score</b></td><td class="n"><b>${t.score}</b></td></tr></tbody></table>
+    </details>
+  </div>`;
+}
+function vTopics(){
+  const nr = needReport(); if(nr) return nr;
+  const A = state.A;
+  const em = A.topics.filter(t => t.trend === "emerging");
+  return reportHeader() + `
+  ${em.length ? `<div class="notice info" style="margin-bottom:14px"><b>Emerging conversations:</b> ${em.map(t => esc(t.term)).join(", ")}. Small but most of their posts appeared in the latest third of the period.</div>` : ""}
+  <div class="grid g3">${A.topics.map(topicCard).join("") || '<p class="muted">No recurring topics found. Try a longer period or a broader keyword.</p>'}</div>`;
+}
+
+function filteredItems(){
+  const f = state.filters, A = state.A;
+  let arr = A.items;
+  if(f.platforms) arr = arr.filter(x => f.platforms.has(x.platform));
+  if(f.format !== "all") arr = arr.filter(x => x.formats.includes(f.format));
+  if(f.text){ const t = f.text.toLowerCase(); arr = arr.filter(x => (x.title+" "+x.text+" "+x.author).toLowerCase().includes(t)); }
+  const s = f.sort;
+  arr = [...arr].sort((a,b) => s === "newest" ? Date.parse(b.publishedAt) - Date.parse(a.publishedAt) : s === "engagement" ? (b.eng ?? -1) - (a.eng ?? -1) : b.score - a.score);
+  return arr;
+}
+function metricHtml(it){
+  const names = PLATFORMS[it.platform].metricNames;
+  const parts = METRICS.map(k => { const nm = names[k]; if(!nm) return null; const v = it.metrics[k]; return `<span>${esc(nm)}: ${v === null || v === undefined ? '<span class="na">n/a</span>' : `<b>${esc(fmtNum(v))}</b>`}</span>`; }).filter(Boolean);
+  return parts.length ? parts.join("") : '<span class="na">No engagement figures published by this source</span>';
+}
+function postRow(it){
+  return `<div class="post">
+    <div class="sc" title="Post score">${it.score}<small>score</small></div>
+    <div class="stack" style="gap:4px;min-width:0">
+      <div class="t">${link(it.url, it.title || "(untitled)")}</div>
+      <div class="meta"><span>${esc(PLATFORMS[it.platform].label)}${it.community ? " · " + esc(it.community) : ""}</span><span>${esc(it.author)}</span><span>Published ${esc(fmtDate(it.publishedAt))}</span>${it.extUrl && safeUrl(it.extUrl) ? `<span>${link(it.extUrl, "linked article")}</span>` : ""}</div>
+      <div class="metrics">${metricHtml(it)}</div>
+      <details class="how"><summary>Score breakdown · ${esc(it.formats.join(", "))}</summary>
+        <span class="mono small">0.45 × engagement ${it.eng === null ? "n/a→0" : it.eng} + 0.30 × relevance ${it.rel} + 0.15 × freshness ${it.fresh} + 0.10 × source ${it.quality} = ${it.score}</span></details>
+    </div></div>`;
+}
+function vPosts(){
+  const nr = needReport(); if(nr) return nr;
+  const A = state.A, f = state.filters, arr = filteredItems();
+  const plats = [...new Set(A.items.map(x => x.platform))];
+  const fmts = [...new Set(A.items.flatMap(x => x.formats))];
+  return reportHeader() + `
+  <div class="filters" role="group" aria-label="Filters">
+    ${plats.map(p => `<label class="chip ${!f.platforms || f.platforms.has(p) ? "" : "off"}"><input type="checkbox" data-fp="${p}" ${!f.platforms || f.platforms.has(p) ? "checked" : ""}> ${esc(PLATFORMS[p].label)} <span class="muted">${A.items.filter(x=>x.platform===p).length}</span></label>`).join("")}
+  </div>
+  <div class="filters">
+    <select id="fFormat" aria-label="Format"><option value="all">All formats</option>${fmts.map(x => `<option ${f.format===x?"selected":""}>${esc(x)}</option>`).join("")}</select>
+    <select id="fSort" aria-label="Sort"><option value="score" ${f.sort==="score"?"selected":""}>Sort: post score</option><option value="engagement" ${f.sort==="engagement"?"selected":""}>Sort: engagement</option><option value="newest" ${f.sort==="newest"?"selected":""}>Sort: newest</option></select>
+    <input id="fText" type="search" placeholder="Filter text…" value="${esc(f.text)}" aria-label="Filter text">
+    <span class="muted small">${arr.length} shown</span>
+  </div>
+  <div class="panel">${arr.slice(0,200).map(postRow).join("") || '<p class="muted">No posts match these filters.</p>'}</div>`;
+}
+function vQuestions(){
+  const nr = needReport(); if(nr) return nr;
+  const A = state.A;
+  const starters = {};
+  A.questions.forEach(q => { const w = (q.title.match(Q_RE)||[""])[0].toLowerCase() || "other (ends with ?)"; starters[w] = (starters[w]||0)+1; });
+  return reportHeader() + `
+  <div class="grid g2">
+    <div class="panel"><h3>Popular questions people are asking</h3><p class="small muted">Titles phrased as questions, plus Stack Exchange questions, ranked by post score.</p>
+      ${A.questions.map(postRow).join("") || '<p class="muted">No question-style posts found for this period.</p>'}</div>
+    <div class="stack">
+      <div class="panel"><h3>How questions start</h3><table><tbody>${Object.entries(starters).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<tr><td>${esc(k)}</td><td class="n">${v}</td></tr>`).join("") || '<tr><td class="na">None</td></tr>'}</tbody></table></div>
+      <div class="panel"><h3>Emerging conversations</h3>${A.topics.filter(t => t.trend === "emerging" || t.trend === "rising").slice(0,10).map(t => `<div class="row" style="margin-bottom:6px">${trendPill(t.trend)} <b>${esc(t.term)}</b> <span class="small muted">${t.n} posts, ${Math.round(t.recentShare*100)}% recent</span></div>`).join("") || '<p class="muted small">Nothing is clearly picking up speed in this period.</p>'}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Content ideas: free templates + optional AI ---------- */
+function templateIdeas(){
+  const A = state.A, R = state.report, aud = state.settings.audience || "your audience";
+  return A.topics.slice(0,5).map(t => {
+    const q = t.questions[0], p = t.topPosts[0];
+    const T = t.term, Q = R.query;
+    const hooks = [
+      `${t.n} posts about “${T}” in the last ${R.days} days. Here's what it means for ${aud.split(",")[0]}.`,
+      q ? `People keep asking: “${q.title.replace(/\s+/g," ").slice(0,110)}” Here's the short answer.` : `Most people get “${T}” wrong. Here's the 60-second version.`,
+      `${Q} + ${T}: 3 things to try this week.`,
+    ];
+    const carousel = [
+      `Slide 1 – Hook: ${hooks[0]}`,
+      `Slide 2 – What “${T}” means, in one plain sentence`,
+      `Slide 3 – Why now: ${t.n} posts across ${t.plats.length} platform${t.plats.length>1?"s":""} in ${R.days} days (cite the top post)`,
+      q ? `Slide 4 – The question everyone's asking: “${q.title.slice(0,90)}”` : `Slide 4 – The most common mistake`,
+      `Slide 5 – A 3-step how-to for ${aud.split(",")[0]}`,
+      `Slide 6 – Save this + ask your audience what they'd add`,
+    ];
+    const video = `60–90 sec ${t.items.some(x=>x.platform==="youtube") ? "(YouTube is already covering this)" : ""}: open on the hook, show one real example of “${T}” in action, answer the top question, end with “comment your question”.`;
+    return {t, hooks, carousel, video, source:p};
+  });
+}
+function vIdeas(){
+  const nr = needReport(); if(nr) return nr;
+  const ideas = templateIdeas(), R = state.report, S = state.settings;
+  const ai = R.aiIdeas;
+  return reportHeader() + `
+  <div class="grid g2">
+    <div class="stack">
+      <div class="notice info"><b>Template ideas (free, no AI).</b> Built from the trending topics and real questions in this report. Edit the wording to suit your voice.</div>
+      ${ideas.map(x => `<div class="card"><div class="row"><span class="term">${esc(x.t.term)}</span><span class="spacer"></span>${trendPill(x.t.trend)}</div>
+        <div><b class="small">Hooks</b><ul class="idea small">${x.hooks.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>
+        <div><b class="small">Carousel outline</b><ol class="idea small">${x.carousel.map(h => `<li>${esc(h.replace(/^Slide \d+ – /,""))}</li>`).join("")}</ol></div>
+        <div><b class="small">Video angle</b><p class="small" style="margin:2px 0">${esc(x.video)}</p></div>
+        ${x.source ? `<div class="small muted">Source to cite: ${link(x.source.url, x.source.title.slice(0,80))} (${esc(fmtDate(x.source.publishedAt))})</div>` : ""}
+      </div>`).join("") || '<p class="muted">No topics to build ideas from yet.</p>'}
+    </div>
+    <div class="stack">
+      <div class="panel"><h3>AI content ideas (optional)</h3>
+        <p class="small">Only runs when you click. Claude gets this report's topics, questions and top posts (titles, links, figures) and writes hooks, carousel outlines and video angles for ${esc(S.audience)}.</p>
+        <div class="row">
+          <button class="btn" data-act="copyPrompt">Copy prompt (use in your Claude chat, no API cost)</button>
+          <button class="btn primary" data-act="runAI" ${S.anthropicKey ? "" : "disabled"}>Generate with my API key</button>
+        </div>
+        <p class="small muted">${S.anthropicKey ? `Model: ${esc(S.aiModel)}. Rough cost per run: ${S.aiModel.includes("haiku") ? "under R0.10" : "about R0.50–R1"}.` : "No Anthropic API key saved. Add one in Sources & keys, or use Copy prompt."}</p>
+        <div id="aiStatus" class="small"></div>
+      </div>
+      ${ai ? `<div class="panel"><h3>AI ideas</h3><p class="small muted">Generated ${esc(fmtDateTime(ai.createdAt))} with ${esc(ai.model)}. AI output: check facts against the linked sources before posting.</p><div class="ai-out">${mdLite(ai.text)}</div></div>` : ""}
+    </div>
+  </div>`;
+}
+function aiPrompt(){
+  const R = state.report, A = state.A, S = state.settings;
+  const topics = A.topics.slice(0,10).map(t => `- ${t.term} (score ${t.score}, ${t.n} posts, ${t.trend}, platforms: ${t.plats.map(p=>PLATFORMS[p].label).join("/")})`).join("\n");
+  const qs = A.questions.slice(0,12).map(q => `- "${q.title}" (${PLATFORMS[q.platform].label}, ${fmtDate(q.publishedAt)}) ${q.url}`).join("\n");
+  const posts = A.items.slice(0,15).map(p => `- "${p.title.slice(0,140)}" | ${PLATFORMS[p.platform].label} | ${fmtDate(p.publishedAt)} | ${METRICS.filter(k => PLATFORMS[p.platform].metricNames[k] && p.metrics[k] !== null).map(k => `${PLATFORMS[p.platform].metricNames[k]} ${p.metrics[k]}`).join(", ") || "no figures"} | ${p.url}`).join("\n");
+  const formats = A.formats.slice(0,6).map(f => `- ${f.name}: ${f.n} posts, avg engagement ${f.eng ?? "n/a"}/100`).join("\n");
+  return `You are helping a South African trainer and content creator plan social posts. Use UK/South African spelling. Be clear and practical, no hype.
+
+Audience: ${S.audience}
+Research topic: "${R.query}" (last ${R.days} days, researched ${fmtDate(R.createdAt)})
+
+Trending topics (from real posts, scored by volume, engagement, platform spread and momentum):
+${topics || "- none found"}
+
+Popular questions people asked:
+${qs || "- none found"}
+
+Top posts (real titles, dates, figures and links):
+${posts}
+
+Content formats seen:
+${formats}
+
+Task: Suggest content for this audience based only on the data above.
+1. Five scroll-stopping hooks (one line each).
+2. Three carousel outlines (6–8 slides each, slide-by-slide).
+3. Three short-video angles (what to show, first 3 seconds, call to action).
+4. For each idea, name which topic or question it comes from and cite at least one link from the list above.
+Do not invent statistics, quotes, posts or links. If something isn't in the data, say so.`;
+}
+function mdLite(s){
+  const lines = String(s||"").split(/\r?\n/); let out = "", inList = false;
+  const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(https:\/\/[^\s<)]+)/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  for(const l of lines){
+    const h = /^#{1,4}\s+(.*)/.exec(l), li = /^\s*(?:[-*•]|\d+[.)])\s+(.*)/.exec(l);
+    if(li){ if(!inList){ out += "<ul>"; inList = true; } out += `<li>${inline(li[1])}</li>`; continue; }
+    if(inList){ out += "</ul>"; inList = false; }
+    if(h) out += `<h4>${inline(h[1])}</h4>`; else if(l.trim()) out += `<p>${inline(l)}</p>`;
+  }
+  if(inList) out += "</ul>";
+  return out;
+}
+async function runAI(){
+  const S = state.settings, st = $("#aiStatus");
+  st.textContent = "Asking Claude…";
+  try{
+    const res = await fetch("https://api.anthropic.com/v1/messages", {method:"POST", headers:{
+      "content-type":"application/json", "x-api-key":S.anthropicKey, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:S.aiModel, max_tokens:6000, output_config:{effort:"low"}, messages:[{role:"user", content:aiPrompt()}]})});
+    const d = await res.json().catch(() => ({}));
+    if(!res.ok) throw new Error((d.error && d.error.message) || `HTTP ${res.status}`);
+    if(d.stop_reason === "refusal") throw new Error("Claude declined this request. Try Copy prompt instead.");
+    const text = (d.content||[]).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+    if(!text) throw new Error("Empty reply.");
+    state.report.aiIdeas = {text, model:d.model || S.aiModel, createdAt:new Date().toISOString(), usage:d.usage||null};
+    const lib = lsGet(LS_LIBRARY, []); const i = lib.findIndex(r => r.id === state.report.id); if(i >= 0){ lib[i] = state.report; lsSet(LS_LIBRARY, lib); }
+    render(); toast("AI ideas added. Save the report to keep them.");
+  }catch(e){ st.innerHTML = `<span style="color:var(--bad)">AI request failed: ${esc(e.message)}</span>`; }
+}
+
+/* ---------- Library ---------- */
+function compressReport(r){ return Object.assign({}, r, {items:r.items.map(it => Object.assign({}, it, {text:(it.text||"").slice(0,300)}))}); }
+function saveReport(){
+  const lib = lsGet(LS_LIBRARY, []); const r = compressReport(state.report);
+  const i = lib.findIndex(x => x.id === r.id); if(i >= 0) lib[i] = r; else lib.unshift(r);
+  if(lsSet(LS_LIBRARY, lib)) toast("Report saved to your library.");
+  else toast("Couldn't save: browser storage is full or blocked. Export the library backup and delete old reports.");
+  render();
+}
+function compareWithSaved(){
+  const R = state.report; const lib = lsGet(LS_LIBRARY, []);
+  const prev = lib.filter(r => r.id !== R.id && r.query.toLowerCase() === R.query.toLowerCase() && r.createdAt < R.createdAt).sort((a,b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if(!prev) return "";
+  const pa = analyse(prev); const old = new Set(pa.topics.map(t=>t.term)), now = new Set(state.A.topics.map(t=>t.term));
+  const added = [...now].filter(t => !old.has(t)).slice(0,8), gone = [...old].filter(t => !now.has(t)).slice(0,8);
+  return `<div class="notice info" style="margin-top:14px"><b>Since your saved report of ${esc(fmtDate(prev.createdAt))}</b> (${prev.days} days): posts ${pa.items.length} → ${state.A.items.length}.
+    ${added.length ? `New topics: ${added.map(esc).join(", ")}.` : "No new topics."} ${gone.length ? `No longer trending: ${gone.map(esc).join(", ")}.` : ""}</div>`;
+}
+function vLibrary(){
+  const lib = lsGet(LS_LIBRARY, []);
+  const used = (() => { try{ return (localStorage.getItem(LS_LIBRARY)||"").length; }catch(e){ return 0; } })();
+  return `<div class="row" style="margin-bottom:12px"><h2>Saved research library</h2><span class="spacer"></span>
+    <button class="btn small" data-act="exportLib" ${lib.length ? "" : "disabled"}>Back up library (.json)</button>
+    <label class="btn small" for="importLib" style="display:inline-block">Restore from backup</label><input type="file" id="importLib" accept=".json,application/json" hidden></div>
+  <p class="small muted">Reports are stored in this browser on this computer (about ${(used/1048576).toFixed(1)} MB of roughly 5 MB used). Back up regularly; clearing browser data deletes them.</p>
+  ${lib.length ? `<div class="scroll panel"><table><thead><tr><th>Topic</th><th>Period</th><th>Researched</th><th class="n">Posts</th><th>Top topics</th><th></th></tr></thead><tbody>
+    ${lib.map(r => { const n = r.items.length; return `<tr><td><b>${esc(r.query)}</b>${r.aiIdeas ? ' <span class="pill ok">AI ideas</span>' : ""}</td><td>${r.days} days</td><td>${esc(fmtDateTime(r.createdAt))}</td><td class="n">${n}</td><td class="small">${esc(analyse(r).topics.slice(0,3).map(t=>t.term).join(", "))}</td>
+      <td style="white-space:nowrap"><button class="btn small" data-open="${esc(r.id)}">Open</button> <button class="btn small" data-rerun="${esc(r.id)}">Run again</button> ${state.confirmDelete === r.id ? `<button class="btn small danger" data-del="${esc(r.id)}">Confirm delete</button>` : `<button class="btn small danger" data-askdel="${esc(r.id)}">Delete</button>`}</td></tr>`; }).join("")}
+  </tbody></table></div>` : `<div class="empty"><h2>No saved reports yet</h2><p>Run a search and press <b>Save report</b>. Saved reports open instantly with no new data requests, and re-running a saved topic shows what changed.</p></div>`}`;
+}
+
+/* ---------- Sources & keys ---------- */
+const ACCESS = [
+  ["Hacker News", "None", "Free Algolia HN Search API. Points + comments. Previous-period totals available.", ""],
+  ["Reddit", "None (best effort)", "Public search JSON. Reddit sometimes blocks unsigned requests; if it fails, try later. Full official access needs a Reddit developer app and approval for commercial use.", "https://www.reddit.com/wiki/api/"],
+  ["YouTube", "Free API key", "Google Cloud Console → create project → enable “YouTube Data API v3” → Credentials → Create API key. Restrict the key to YouTube Data API. 10,000 free units/day (~95 searches).", "https://console.cloud.google.com/apis/library/youtube.googleapis.com"],
+  ["Bluesky", "None, or free app password", "Public search first. If Bluesky refuses, add your handle + an app password (Settings → Privacy and security → App passwords). Never use your main password.", "https://bsky.app/settings/app-passwords"],
+  ["Mastodon", "None", "Public hashtag timeline on one server (default mastodon.social). Some servers turn this off.", ""],
+  ["DEV Community", "None", "Public articles API, top posts by tag.", "https://developers.forem.com/api"],
+  ["Stack Exchange", "None", "Public API, 300 requests/day per IP without a key. Choose sites below (e.g. superuser, webapps, sharepoint, stackoverflow).", "https://api.stackexchange.com/docs"],
+  ["GitHub", "None (optional token)", "Public search API, 10 searches/min. A fine-grained token with no extra permissions raises the limit.", "https://github.com/settings/personal-access-tokens"],
+  ["News (GDELT)", "None", "Free global news index. Titles, dates, links only: no engagement figures.", "https://www.gdeltproject.org/"],
+  ["Wikipedia", "None", "Daily page views, used as a public-interest signal for history.", ""],
+  ["TikTok", "Not available", "Research API is only for approved academic/non-profit researchers. No permitted public search.", "https://developers.tiktok.com/products/research-api/"],
+  ["Instagram / Facebook", "Not available", "Meta's Graph API only covers accounts you manage; hashtag search needs a Business account + app review. Not built in.", "https://developers.facebook.com/docs/instagram-platform"],
+  ["X (Twitter)", "Paid", "Search needs a paid X API plan (Basic tier and up). Not built in.", "https://developer.x.com/en/products/x-api"],
+  ["LinkedIn", "Not available", "No public post search API. Only approved partners get access.", "https://learn.microsoft.com/en-us/linkedin/"],
+  ["Google Trends", "Not available", "No official public API (alpha access only by application).", "https://developers.google.com/search/apis/trends"],
+];
+function vSources(){
+  const S = state.settings;
+  const f = (id, label, hint, type="text", ph="") => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(S[id]||"")}" placeholder="${esc(ph)}" autocomplete="off" spellcheck="false">${hint ? `<span class="hint">${hint}</span>` : ""}</div>`;
+  return `<div class="grid g2">
+  <div class="panel stack"><h3>Your keys and settings</h3>
+    <p class="small muted">Saved only in this browser on this computer. Keys are sent only to the platform they belong to.</p>
+    ${f("youtubeKey","YouTube Data API key","Turns on YouTube (views, likes, comments).","password")}
+    ${f("bskyHandle","Bluesky handle (optional)","e.g. isimplifi.bsky.social","text")}
+    ${f("bskyAppPassword","Bluesky app password (optional)","Only used if public search is refused.","password")}
+    ${f("githubToken","GitHub token (optional)","Only raises the rate limit.","password")}
+    ${f("mastodonInstance","Mastodon server","","text","mastodon.social")}
+    ${f("stackSites","Stack Exchange sites (comma-separated, max 3)","","text","stackoverflow,superuser")}
+    <label class="row small"><input type="checkbox" id="saNewsOnly" ${S.saNewsOnly ? "checked" : ""}> News: South African sources only</label>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%">
+    <h3>Optional AI ideas</h3>
+    ${f("anthropicKey","Anthropic API key (optional)","From console.anthropic.com → API keys. Only used when you click Generate. Set a monthly spend limit there.","password")}
+    <div class="field"><label for="aiModel">Model</label><select id="aiModel">
+      <option value="claude-opus-5-5" ${S.aiModel==="claude-opus-5-5"?"selected":""}>Claude Opus 5.5 (best ideas)</option>
+      <option value="claude-sonnet-5-5" ${S.aiModel==="claude-sonnet-5-5"?"selected":""}>Claude Sonnet 5.5 (cheaper)</option>
+      <option value="claude-haiku-5-5" ${S.aiModel==="claude-haiku-5-5"?"selected":""}>Claude Haiku 5.5 (cheapest)</option></select></div>
+    <div class="field"><label for="audience">Your audience (used in ideas)</label><textarea id="audience" rows="2">${esc(S.audience)}</textarea></div>
+    <div class="row"><button class="btn primary" data-act="saveSettings">Save settings</button><button class="btn" data-act="clearKeys">Remove all keys</button></div>
+  </div>
+  <div class="panel"><h3>Which platforms need what</h3>
+    <div class="scroll"><table><thead><tr><th>Platform</th><th>Access</th><th>Notes</th></tr></thead><tbody>
+    ${ACCESS.map(([p,a,n,u]) => `<tr><td><b>${esc(p)}</b></td><td>${esc(a)}</td><td class="small">${esc(n)} ${u ? link(u,"Link") : ""}</td></tr>`).join("")}
+    </tbody></table></div></div>
+  </div>`;
+}
+function vScoring(){
+  return `<div class="grid g2">
+  <div class="panel stack"><h3>Post score (0–100)</h3>
+    <p class="mono small">0.45 × Engagement + 0.30 × Relevance + 0.15 × Freshness + 0.10 × Source</p>
+    <ul class="small">
+      <li><b>Engagement:</b> the platform's own figures, combined with log weights (so one viral outlier doesn't flatten everything), then ranked against the other posts <i>from the same platform</i> in this search: 100 = most engaged, 50 = typical. A Reddit post isn't compared with a YouTube video. When a platform publishes no figures (news), engagement counts as 0 and the post shows “n/a”.</li>
+      <li><b>Relevance:</b> 100 if the exact phrase appears; otherwise based on how many of your keywords appear, and whether the main keyword does. Results that never mention the topic are removed.</li>
+      <li><b>Freshness:</b> 100 for today, falling in a straight line to 0 at the start of the period.</li>
+      <li><b>Source:</b> a fixed signal-to-noise weight per platform.</li>
+    </ul>
+    <h3>Engagement weights</h3>
+    <div class="scroll"><table><thead><tr><th>Platform</th><th>Weights</th><th class="n">Source wt</th><th>From</th></tr></thead><tbody>
+    ${Object.values(PLATFORMS).map(p => `<tr><td>${esc(p.label)}</td><td class="small">${Object.entries(p.weights).map(([k,v]) => `${esc(p.metricNames[k]||k)} ${v}`).join(", ") || '<span class="na">none</span>'}</td><td class="n">${p.quality}</td><td class="small">${esc(p.wsrc)}</td></tr>`).join("")}
+    </tbody></table></div></div>
+  <div class="panel stack"><h3>Trend score for a topic (0–100)</h3>
+    <p class="mono small">0.35 × Volume + 0.30 × Engagement + 0.20 × Platform spread + 0.15 × Momentum</p>
+    <ul class="small">
+      <li><b>Topics</b> are words and two-word phrases that recur across at least 2 posts (3 when there are 40+ posts) from different authors. Your own search words and common filler words are left out.</li>
+      <li><b>Volume:</b> posts mentioning the topic, relative to the biggest topic (100).</li>
+      <li><b>Engagement:</b> average engagement score of those posts.</li>
+      <li><b>Platform spread:</b> share of answering platforms where the topic appears.</li>
+      <li><b>Momentum:</b> share of its posts published in the latest third of the period. One third = 50; all of them = 100.</li>
+      <li><b>Labels:</b> Rising = at least half its posts are recent. Emerging = rising and still small. Fading = under 15% recent.</li>
+    </ul>
+    <h3>Now vs before</h3>
+    <p class="small">Where a platform publishes totals (Hacker News, Stack Exchange, GitHub, GDELT news, Wikipedia), Trend Scout compares this period with the same-length period just before it. Other platforms show “n/a”. Saved reports for the same topic are also compared automatically.</p>
+    <h3>Known limits</h3>
+    <ul class="small"><li>Each platform returns its own top or most relevant results (up to 50–100), not everything posted.</li><li>Topic detection is word-based, so it can miss synonyms.</li><li>Weights marked “guess” are first-version choices and can be tuned.</li></ul>
+    <p class="small muted">Approach adapted from the open-source last30days skill by Matt Van Horn (MIT licence).</p>
+  </div></div>`;
+}
+
+/* ---------- Charts (SVG, no libraries) ---------- */
+function showTip(e, html){ const t = $("#tip"); t.innerHTML = html; t.hidden = false; const x = Math.min(e.clientX + 12, innerWidth - t.offsetWidth - 8); t.style.left = x+"px"; t.style.top = (e.clientY + 14)+"px"; }
+function hideTip(){ $("#tip").hidden = true; }
+function bindTips(root){ root.querySelectorAll("[data-tip]").forEach(el => { el.addEventListener("mousemove", e => showTip(e, el.getAttribute("data-tip"))); el.addEventListener("mouseleave", hideTip); el.addEventListener("focus", () => { const r = el.getBoundingClientRect(); showTip({clientX:r.left, clientY:r.bottom}, el.getAttribute("data-tip")); }); el.addEventListener("blur", hideTip); }); }
+function drawCharts(){
+  const A = state.A;
+  // stacked horizontal topic bars
+  const el = $("#chTopics");
+  if(el){
+    const T = A.topics.slice(0,10); const W = 560, lab = 150, rowH = 26, H = Math.max(40, T.length*rowH + 24); const sx = v => v/100*(W-lab-40);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top topics by trend score">`;
+    [0,25,50,75,100].forEach(v => s += `<line class="gridl" x1="${lab+sx(v)}" x2="${lab+sx(v)}" y1="4" y2="${H-18}"/><text x="${lab+sx(v)}" y="${H-4}" text-anchor="middle">${v}</text>`);
+    T.forEach((t,i) => {
+      const y = 6 + i*rowH; let x = lab;
+      s += `<text x="${lab-8}" y="${y+13}" text-anchor="end" style="fill:var(--fg)">${esc(t.term.length>22 ? t.term.slice(0,21)+"…" : t.term)}</text>`;
+      const parts = [["Volume",t.c.volume*.35,"var(--s1)"],["Engagement",t.c.engagement*.30,"var(--s2)"],["Spread",t.c.spread*.20,"var(--s3)"],["Momentum",t.c.momentum*.15,"var(--s4)"]];
+      const tip = `<b>${esc(t.term)}</b>: ${t.score}/100<br>` + parts.map(p => `${p[0]} +${p[1].toFixed(1)}`).join("<br>");
+      parts.forEach(([n,v,c],j) => { const w = Math.max(0, sx(v) - (j<3?2:0)); if(w > 0) s += `<rect x="${x}" y="${y}" width="${w}" height="18" rx="${j===3?4:0}" fill="${c}"/>`; x += sx(v); });
+      s += `<text x="${x+6}" y="${y+13}" style="fill:var(--fg);font-weight:600">${t.score}</text>`;
+      s += `<rect x="0" y="${y-3}" width="${W}" height="${rowH}" fill="transparent" tabindex="0" data-tip="${esc(tip)}"/>`;
+    });
+    if(!T.length) s += `<text x="${W/2}" y="24" text-anchor="middle">No recurring topics found</text>`;
+    el.innerHTML = s + "</svg>"; bindTips(el);
+  }
+  const dl = $("#chDaily");
+  if(dl){
+    const D = A.daily, W = 560, H = 200, pl = 34, pb = 26, max = Math.max(1, ...D.map(d=>d.n)); const bw = (W-pl-8)/D.length;
+    const ticks = niceTicks(max);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Posts per day">`;
+    ticks.forEach(v => { const y = H-pb - v/ticks[ticks.length-1]*(H-pb-10); s += `<line class="gridl" x1="${pl}" x2="${W-4}" y1="${y}" y2="${y}"/><text x="${pl-6}" y="${y+4}" text-anchor="end">${v}</text>`; });
+    const top = ticks[ticks.length-1];
+    D.forEach((d,i) => { const h = d.n/top*(H-pb-10), x = pl + i*bw + 1, y = H-pb-h;
+      const tip = `<b>${esc(fmtDate(d.date+"T12:00:00Z"))}</b>: ${d.n} posts<br>` + Object.entries(d.byP).map(([p,n]) => `${esc(PLATFORMS[p].label)} ${n}`).join("<br>");
+      if(d.n) s += `<path d="M${x},${H-pb} V${y+Math.min(4,h)} Q${x},${y} ${x+Math.min(4,bw/2)},${y} H${x+bw-2-Math.min(4,bw/2)} Q${x+bw-2},${y} ${x+bw-2},${y+Math.min(4,h)} V${H-pb} Z" fill="var(--accent)"/>`;
+      s += `<rect x="${x}" y="10" width="${bw}" height="${H-pb-10}" fill="transparent" tabindex="0" data-tip="${esc(tip)}"/>`;
+      const step = Math.ceil(D.length/6); if(i === 0 || i === D.length-1 || (D.length > 10 && i % step === 0 && D.length-1-i >= step/2)) s += `<text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${esc(new Date(d.date+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short"}))}</text>`;
+    });
+    dl.innerHTML = s + "</svg>"; bindTips(dl);
+  }
+  const wk = $("#chWiki"), Wd = state.report.wiki;
+  if(wk && Wd && Wd.daily && Wd.daily.length){
+    const D = Wd.daily, W = 560, H = 150, pl = 44, pb = 22, since = isoDay(state.report.window.since);
+    const ticks = niceTicks(Math.max(1, ...D.map(d=>d.views))), top = ticks[ticks.length-1];
+    const X = i => pl + i*(W-pl-8)/Math.max(1, D.length-1), Y = v => H-pb - v/top*(H-pb-8);
+    const si = D.findIndex(d => d.date >= since);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wikipedia daily views">`;
+    if(si >= 0) s += `<rect x="${X(si)}" y="4" width="${W-8-X(si)}" height="${H-pb-4}" fill="var(--accent-soft)"/>`;
+    ticks.forEach(v => s += `<line class="gridl" x1="${pl}" x2="${W-4}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${esc(fmtNum(v))}</text>`);
+    s += `<path d="${D.map((d,i)=>`${i?"L":"M"}${X(i).toFixed(1)},${Y(d.views).toFixed(1)}`).join("")}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+    s += `<circle cx="${X(D.length-1)}" cy="${Y(D[D.length-1].views)}" r="4" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>`;
+    D.forEach((d,i) => s += `<rect x="${X(i)-(W-pl)/D.length/2}" y="4" width="${(W-pl)/D.length}" height="${H-pb}" fill="transparent" data-tip="${esc(fmtDate(d.date+"T12:00:00Z"))}: ${d.views.toLocaleString("en-GB")} views"/>`);
+    s += `<text x="${pl}" y="${H-4}">${esc(fmtDate(D[0].date+"T12:00:00Z"))}</text><text x="${W-8}" y="${H-4}" text-anchor="end">${esc(fmtDate(D[D.length-1].date+"T12:00:00Z"))}</text>`;
+    wk.innerHTML = s + "</svg>"; bindTips(wk);
+  }
+}
+function niceTicks(max){ const raw = max/4, mag = Math.pow(10, Math.floor(Math.log10(raw||1))), step = [1,2,5,10].map(m=>m*mag).find(s => s >= raw) || mag*10; const out = []; for(let v = 0; v <= max + step*0.999; v += step){ out.push(Math.round(v)); if(out.length > 6) break; } if(out[out.length-1] < max) out.push(out[out.length-1]+step); return out; }
+
+/* ---------- Export ---------- */
+function download(name, mime, text){
+  const blob = new Blob([text], {type:mime}); const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function slug(){ const R = state.report; return `trend-scout_${R.query.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}_${R.days}d_${R.createdAt.slice(0,10)}`; }
+function csvCell(v){ if(v === null || v === undefined) return ""; const s = String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s; }
+function exportCSV(){
+  const A = state.A;
+  const head = ["platform","title","url","published","author","community","views","likes","comments","shares","metric_names","post_score","engagement_pct","relevance","freshness","source_weight","formats"];
+  const rows = A.items.map(it => { const nm = PLATFORMS[it.platform].metricNames;
+    return [PLATFORMS[it.platform].label, it.title, it.url, it.publishedAt, it.author, it.community||"",
+      ...METRICS.map(k => nm[k] ? (it.metrics[k] ?? "n/a") : "n/a"),
+      METRICS.filter(k=>nm[k]).map(k => `${k}=${nm[k]}`).join("; "), it.score, it.eng ?? "n/a", it.rel, it.fresh, it.quality, it.formats.join("; ")]; });
+  download(slug()+".csv", "text/csv;charset=utf-8", "﻿" + [head, ...rows].map(r => r.map(csvCell).join(",")).join("\r\n"));
+}
+function exportMD(){
+  const R = state.report, A = state.A;
+  const m = k => v => v === null || v === undefined ? "n/a" : v;
+  let s = `# Trend Scout report: ${R.query}\n\nPeriod: last ${R.days} days (to ${fmtDate(R.window.now)}) · Researched ${fmtDateTime(R.createdAt)} · ${A.items.length} posts\n\n`;
+  s += `## Sources\n\n| Platform | Status | Posts | This period | Previous |\n|---|---|---|---|---|\n`;
+  Object.entries(R.sources).forEach(([p,x]) => s += `| ${PLATFORMS[p].label} | ${x.status === "ok" ? "OK" : x.status === "skip" ? "Skipped: "+x.message : "Failed: "+x.message} | ${x.count} | ${x.history ? x.history.current : "n/a"} | ${x.history ? m()(x.history.previous) : "n/a"} |\n`);
+  s += `\n## Trending topics\n\n| Topic | Score | Trend | Posts | Volume | Engagement | Spread | Momentum |\n|---|---|---|---|---|---|---|---|\n`;
+  A.topics.forEach(t => s += `| ${t.term} | ${t.score} | ${t.trend} | ${t.n} | ${t.c.volume} | ${t.c.engagement} | ${t.c.spread} | ${t.c.momentum} |\n`);
+  s += `\nTrend score = 0.35 × Volume + 0.30 × Engagement + 0.20 × Platform spread + 0.15 × Momentum.\n\n## Top posts\n\n`;
+  A.items.slice(0,30).forEach((it,i) => { const nm = PLATFORMS[it.platform].metricNames;
+    s += `${i+1}. [${it.title.replace(/[\[\]]/g,"")}](${it.url}) – ${PLATFORMS[it.platform].label}, ${fmtDate(it.publishedAt)}. Score ${it.score}. ${METRICS.filter(k=>nm[k]).map(k => `${nm[k]}: ${m()(it.metrics[k])}`).join(", ") || "No engagement figures"}\n`; });
+  s += `\n## Popular questions\n\n`; A.questions.forEach(q => s += `- [${q.title.replace(/[\[\]]/g,"")}](${q.url}) – ${PLATFORMS[q.platform].label}, ${fmtDate(q.publishedAt)}\n`);
+  s += `\n## Template content ideas\n\n`; templateIdeas().forEach(x => { s += `### ${x.t.term}\n\nHooks:\n${x.hooks.map(h=>"- "+h).join("\n")}\n\nCarousel:\n${x.carousel.map((h,i)=>`${i+1}. ${h.replace(/^Slide \d+ – /,"")}`).join("\n")}\n\nVideo: ${x.video}\n\n`; });
+  if(R.aiIdeas) s += `## AI ideas (${R.aiIdeas.model}, ${fmtDateTime(R.aiIdeas.createdAt)})\n\n${R.aiIdeas.text}\n`;
+  download(slug()+".md", "text/markdown;charset=utf-8", s);
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest("button, [data-go]"); if(!b) return;
+  if(b.closest("#tabs")){ state.view = b.dataset.v; state.confirmDelete = null; lsSet(LS_UI, {days:state.days}); render(); return; }
+  if(b.closest("#period")){ state.days = +b.dataset.d; lsSet(LS_UI, {days:state.days}); render(); return; }
+  if(b.dataset.go){ state.view = b.dataset.go; render(); return; }
+  if(b.dataset.suggest){ $("#q").value = b.dataset.suggest; runResearch(b.dataset.suggest); return; }
+  if(b.dataset.open){ const r = lsGet(LS_LIBRARY,[]).find(x => x.id === b.dataset.open); if(r){ setReport(r); state.days = r.days; $("#q").value = r.query; state.view = "overview"; render(); } return; }
+  if(b.dataset.rerun){ const r = lsGet(LS_LIBRARY,[]).find(x => x.id === b.dataset.rerun); if(r){ state.days = r.days; $("#q").value = r.query; runResearch(r.query); } return; }
+  if(b.dataset.askdel){ state.confirmDelete = b.dataset.askdel; render(); return; }
+  if(b.dataset.del){ lsSet(LS_LIBRARY, lsGet(LS_LIBRARY,[]).filter(x => x.id !== b.dataset.del)); state.confirmDelete = null; toast("Report deleted."); render(); return; }
+  const act = b.dataset.act; if(!act) return;
+  if(act === "save") saveReport();
+  if(act === "csv") exportCSV();
+  if(act === "md") exportMD();
+  if(act === "json") download(slug()+".json", "application/json", JSON.stringify(state.report, null, 2));
+  if(act === "print") window.print();
+  if(act === "exportLib") download(`trend-scout-library_${new Date().toISOString().slice(0,10)}.json`, "application/json", JSON.stringify({app:"Trend Scout", v:VERSION, reports:lsGet(LS_LIBRARY,[])}));
+  if(act === "copyPrompt"){ const p = aiPrompt(); (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(() => toast("Prompt copied. Paste it into Claude."), () => { $("#aiStatus").innerHTML = `<textarea rows="8" style="width:100%" readonly>${esc(p)}</textarea>`; $("#aiStatus textarea").select(); }); }
+  if(act === "runAI") runAI();
+  if(act === "saveSettings" || act === "clearKeys"){
+    const S = state.settings;
+    if(act === "clearKeys"){ ["youtubeKey","githubToken","bskyHandle","bskyAppPassword","anthropicKey"].forEach(k => S[k] = ""); }
+    else{
+      ["youtubeKey","githubToken","bskyHandle","bskyAppPassword","mastodonInstance","stackSites","anthropicKey"].forEach(k => { const el = $("#"+k); if(el) S[k] = el.value.trim(); });
+      S.aiModel = $("#aiModel").value; S.audience = $("#audience").value.trim() || DEFAULT_SETTINGS.audience; S.saNewsOnly = $("#saNewsOnly").checked;
+    }
+    toast(lsSet(LS_SETTINGS, S) ? (act === "clearKeys" ? "Keys removed." : "Settings saved.") : "Settings apply now but couldn't be stored in this browser.");
+    render();
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if(t.dataset.p){ state.settings.enabled[t.dataset.p] = t.checked; lsSet(LS_SETTINGS, state.settings); renderPlatPick(); return; }
+  if(t.dataset.fp){ const all = new Set(state.A.items.map(x=>x.platform)); const f = state.filters.platforms || new Set(all); t.checked ? f.add(t.dataset.fp) : f.delete(t.dataset.fp); state.filters.platforms = f.size === all.size ? null : f; render(); return; }
+  if(t.id === "fFormat"){ state.filters.format = t.value; render(); return; }
+  if(t.id === "fSort"){ state.filters.sort = t.value; render(); return; }
+  if(t.id === "importLib" && t.files[0]){
+    const r = new FileReader(); r.onload = () => { try{ const d = JSON.parse(r.result); const reps = Array.isArray(d) ? d : d.reports; if(!Array.isArray(reps)) throw 0;
+      const lib = lsGet(LS_LIBRARY,[]); const ids = new Set(lib.map(x=>x.id)); let n = 0;
+      reps.forEach(x => { if(x && x.id && x.query && Array.isArray(x.items) && !ids.has(x.id)){ lib.push(x); n++; } });
+      lib.sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+      toast(lsSet(LS_LIBRARY, lib) ? `Restored ${n} report${n===1?"":"s"}.` : "Not enough browser storage to restore."); render();
+    }catch(err){ toast("That file isn't a Trend Scout backup."); } }; r.readAsText(t.files[0]);
+  }
+});
+let ftTimer; document.addEventListener("input", e => { if(e.target.id === "fText"){ clearTimeout(ftTimer); ftTimer = setTimeout(() => { state.filters.text = e.target.value; const pos = e.target.selectionStart; render(); const el = $("#fText"); el.focus(); el.setSelectionRange(pos,pos); }, 250); } });
+$("#searchForm").addEventListener("submit", e => { e.preventDefault(); runResearch($("#q").value); });
+
+render();
+</script>
+</body>
+</html>
